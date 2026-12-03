@@ -4,7 +4,8 @@
 // The Stop hook's decision capture: at the end of the first turn, then again once CAPTURE_TURNS turns or
 // CAPTURE_MINUTES minutes have passed since the last capture, the hook holds the turn with a reason that tells the
 // model to save each decision the session made about the team's shared work with `remember` (kind decision, lane
-// team), in its own words, skipping what it already saved. The model in the session does the writing: the Stop hook
+// team), and each finding or result it reached for that work (kind note, ADR-0113), in its own words, skipping what it
+// already saved. The model in the session does the writing: the Stop hook
 // makes no model call and sends no transcript, and the reason never carries the person's prompt. The only request it
 // adds is one read of the person's spaces (`GET /api/v1/spaces`), on each turn it holds. When a session ends with
 // turns no capture covered, the session-end hook covers them (capture-end.mjs).
@@ -217,17 +218,33 @@ export function captureDue(state, now, every) {
   return since > 0 && (since >= every.turns || now - state.capturedAt >= every.minutes * 60_000);
 }
 
-export const WHAT = "save each decision this session made about the team's shared work (code, conventions, process, ownership, handoffs), so teammates' assistants know it";
+// ADR-0113: findings and results too. In 398 graded real searches, 71 asked for something nobody had saved, and the
+// same research was looked up again with nothing saved in between (the 3 Dec recall study). A decision-only capture
+// never writes those, so it names them, and the call sends them as notes.
+export const WHAT =
+  "save each decision this session made about the team's shared work (code, conventions, process, ownership, handoffs), and each finding or result it reached for that work, so teammates' assistants know it";
+export const FOUND =
+  "A finding is what a finished piece of research or investigation found: the answer, and where its full write-up is. A result is a number, outcome or state the session measured or changed: a test or benchmark result, something switched on or off, a first time something worked.";
+
+/** The remember calls for one space: a decision as a decision, a finding or result as a note. */
+export function callText(space) {
+  return `For each decision call the koalafix remember tool with kind "decision", lane "team", space "${space}"; for each finding or result, the same with kind "note".`;
+}
+
+/** The same calls once the person names the space. */
+export const ASKED_CALL = 'once they answer, call the koalafix remember tool with kind "decision" (kind "note" for a finding or result), lane "team" and that space.';
+
 // KFIX-771 (the KFIX-770 audit): a changed decision goes under the key that held the old state, so recall never serves
 // the old value as clear beside a keyless note; and the no-duplicates rule names the edit route, so a correction is an
 // edit, not a second note that contradicts the first.
 export const RULES = [
-  "Write each one in your own words: one or two sentences on what was decided and why.",
+  "Write each one in your own words, in one or two sentences: what was decided and why, or what was found or measured and where the full write-up is.",
+  "Save only what this session worked out, measured or decided, never what it read back from team memory.",
   "Never quote the person's messages or copy any prompt text, and do not set user_words.",
   "Leave out anything personal (health, HR, pay, private life) and any secret, token or credential.",
   "A decision that changes a fact already saved under a key goes under that key (recall it, then remember with that key, the new value and replaces: its current ref), not into a decision note.",
   'A decision note about a saved key passes links: [{kind: "about", to: "<that key>"}].',
-  "Skip every decision this session already saved to the team: look at your earlier koalafix remember calls, and do not save it again in other words, even when its answer said duplicate or near_duplicate; to correct one, edit that note by id, or give its key the new value, instead of saving another.",
+  "Skip everything this session already saved to the team: look at your earlier koalafix remember calls, and do not save it again in other words, even when its answer said duplicate or near_duplicate; to correct one, edit that note by id, or give its key the new value, instead of saving another.",
 ].join(" ");
 
 /**
@@ -238,15 +255,15 @@ export const RULES = [
 function ending(client) {
   const told = "one short line telling the person what you saved to the team";
   if (client === "gemini-cli") {
-    return `If nothing team-relevant was decided, or it is already saved, save nothing. Then give the person your previous answer again, with ${told} if you saved any.`;
+    return `If nothing team-relevant was decided or found, or it is already saved, save nothing. Then give the person your previous answer again, with ${told} if you saved any.`;
   }
-  return `If you save nothing now (nothing team-relevant was decided, or it is already saved), stop at once and write nothing at all: no reply, no closing line, no offer and no mention of this note. If you saved any, write ${told}, then finish.`;
+  return `If you save nothing now (nothing team-relevant was decided or found, or it is already saved), stop at once and write nothing at all: no reply, no closing line, no offer and no mention of this note. If you saved any, write ${told}, then finish.`;
 }
 
-/** How the held turn ends when the model must ask which space: the question is its reply, and no decision is no question. */
+/** How the held turn ends when the model must ask which space: the question is its reply, and nothing to save is no question. */
 function askEnding(client) {
   const again = client === "gemini-cli" ? " Give the person your previous answer again first, then ask." : "";
-  return `If nothing team-relevant was decided, or it is already saved, save nothing and ask nothing.${again} The question is your whole reply: no other closing line.`;
+  return `If nothing team-relevant was decided or found, or it is already saved, save nothing and ask nothing.${again} The question is your whole reply: no other closing line.`;
 }
 
 /** The last pass after a session ended (capture-end.mjs): nobody reads its reply. */
@@ -260,18 +277,17 @@ const END_ENDING = "If nothing team-relevant is left to save, save nothing. Writ
 export function captureReason(choice, client = "claude-code", atEnd = false) {
   const head = "KoalaFix (a hook, now and then in a session): before you finish,";
   if (atEnd && "space" in choice) {
-    return `${END_HEAD} ${WHAT}. For each one call the koalafix remember tool with kind "decision", lane "team", space "${choice.space}". ${RULES} ${END_ENDING}`;
+    return `${END_HEAD} ${WHAT}. ${FOUND} ${callText(choice.space)} ${RULES} ${END_ENDING}`;
   }
   if ("space" in choice) {
-    const call = `For each one call the koalafix remember tool with kind "decision", lane "team", space "${choice.space}".`;
-    return `${head} ${WHAT}. ${call} ${RULES} ${ending(client)}`;
+    return `${head} ${WHAT}. ${FOUND} ${callText(choice.space)} ${RULES} ${ending(client)}`;
   }
   const more = choice.ask.length - MAX_LISTED_SPACES;
   const listed = `${choice.ask.slice(0, MAX_LISTED_SPACES).map((slug) => `"${slug}"`).join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
   return [
-    `${head} ${WHAT}. The person is in several KoalaFix spaces (${listed}) and none is named for this project, so do not save yet:`,
-    "list each decision in one short line and ask the person which space it belongs in (this folder's decisions go there from now on,",
-    `so they are asked once); once they answer, call the koalafix remember tool with kind "decision", lane "team" and that space. ${RULES} ${askEnding(client)}`,
+    `${head} ${WHAT}. ${FOUND} The person is in several KoalaFix spaces (${listed}) and none is named for this project, so do not save yet:`,
+    "list each one in one short line and ask the person which space it belongs in (this folder's saves go there from now on,",
+    `so they are asked once); ${ASKED_CALL} ${RULES} ${askEnding(client)}`,
   ].join(" ");
 }
 

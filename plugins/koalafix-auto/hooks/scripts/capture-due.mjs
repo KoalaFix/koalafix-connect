@@ -7,7 +7,7 @@
 // a capture still due gets it from the session-end pass (capture-end.mjs), as an uncovered turn would.
 // Plain ESM, Node 22 APIs only, no dependencies.
 
-import { MAX_LISTED_SPACES, RULES, WHAT } from "./capture.mjs";
+import { ASKED_CALL, FOUND, MAX_LISTED_SPACES, RULES, WHAT, callText } from "./capture.mjs";
 import { readState, writeState } from "./wip.mjs";
 
 /** The clients whose Stop hook leaves the capture to the next prompt instead of holding the turn. */
@@ -19,17 +19,17 @@ const HEAD = "KoalaFix (a hook; the person does not see this note):";
 export function dueReason(choice) {
   if ("space" in choice) {
     return [
-      `${HEAD} before you answer this prompt, ${WHAT}, from the turns before it.`,
-      `For each one call the koalafix remember tool with kind "decision", lane "team", space "${choice.space}". ${RULES}`,
+      `${HEAD} before you answer this prompt, ${WHAT}, from the turns before it. ${FOUND}`,
+      `${callText(choice.space)} ${RULES}`,
       "Then answer the prompt. If you saved any, add one short line saying what you saved to the team; if not, say nothing about this note.",
     ].join(" ");
   }
   const more = choice.ask.length - MAX_LISTED_SPACES;
   const listed = `${choice.ask.slice(0, MAX_LISTED_SPACES).map((slug) => `"${slug}"`).join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
   return [
-    `${HEAD} ${WHAT}, from the turns before this prompt. The person is in several KoalaFix spaces (${listed}) and none is named for this project, so do not save yet:`,
-    "answer the prompt, then list each decision in one short line and ask the person which space it belongs in (this folder's decisions go there from now on, so they are asked once);",
-    `once they answer, call the koalafix remember tool with kind "decision", lane "team" and that space. ${RULES} If nothing team-relevant was decided, or it is already saved, ask nothing.`,
+    `${HEAD} ${WHAT}, from the turns before this prompt. ${FOUND} The person is in several KoalaFix spaces (${listed}) and none is named for this project, so do not save yet:`,
+    "answer the prompt, then list each one in one short line and ask the person which space it belongs in (this folder's saves go there from now on, so they are asked once);",
+    `${ASKED_CALL} ${RULES} If nothing team-relevant was decided or found, or it is already saved, ask nothing.`,
   ].join(" ");
 }
 

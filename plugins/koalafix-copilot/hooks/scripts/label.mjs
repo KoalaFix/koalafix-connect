@@ -13,7 +13,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { redact } from "./connect.mjs";
-import { KEY_SHAPES } from "./wip.mjs";
+import { KEY_SHAPES } from "./key-shapes.mjs";
 
 /** The longest label a teammate sees, in characters. */
 export const LABEL_MAX = 80;

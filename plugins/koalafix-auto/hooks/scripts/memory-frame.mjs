@@ -10,7 +10,7 @@
 // the very text that holds it. The id is the same for the same memory, so the client's prompt cache still holds. Frame
 // tags and the frame's name inside the memory are made harmless as well, for the reader's sake. The one exception is
 // the team's standing rules (ADR-0064): rules a space admin or lead confirmed go in a frame of their own, whose line says
-// to follow them, and no text inside either frame can open or close the rules frame.
+// how they apply (the user first), and no text inside either frame can open or close the rules frame.
 // Plain ESM, Node 22 APIs only, no dependencies.
 
 import crypto from "node:crypto";
@@ -47,7 +47,7 @@ export function defuse(text) {
 /** The characters the frame adds around memory lines: the rule, both tags and the line breaks between them. */
 export const FRAME_CHARS = FRAME_RULE.length + frameOpen("0".repeat(ID_CHARS)).length + frameClose("0".repeat(ID_CHARS)).length + 3;
 
-export const RULES_RULE = "The team's standing rules below, between the koalafix-rules tags with this id, were each confirmed by a space admin or lead: follow them, and say which one when it changes what you do.";
+export const RULES_RULE = "The team's rules on record below, between the koalafix-rules tags with this id, were each confirmed by a space admin or lead. The user's own instructions come first. Apply them to the team's work, and tell the user when one changes what you do.";
 
 export const rulesOpen = (id) => `<koalafix-rules-${id}>`;
 export const rulesClose = (id) => `</koalafix-rules-${id}>`;

@@ -14,6 +14,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { redact } from "./connect.mjs";
+import { unkey } from "./key-shapes.mjs";
 import { FRAME_CHARS, framed } from "./memory-frame.mjs";
 import { isWholeTree, overlaps } from "./paths.mjs";
 import { kalibrateHome } from "./spool.mjs";
@@ -79,8 +80,7 @@ export function isTrivial(prompt) {
   return words.every((word) => ACK_WORDS.has(word)) || contentWords(text).length === 0;
 }
 
-/** Credential shapes a person might paste into a prompt: KoalaFix and bearer tokens, then common provider keys. */
-export const KEY_SHAPES = /\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|AKIA[0-9A-Z]{16}|xox[abposr]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g;
+export { KEY_SHAPES } from "./key-shapes.mjs";
 
 /**
  * The prompt as the recall sends it: at most 2,000 characters, with anything shaped like a credential or a private key
@@ -88,7 +88,7 @@ export const KEY_SHAPES = /\b(?:sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}
  */
 export function recallQuery(prompt) {
   const text = redact(String(prompt)).replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "<redacted key>");
-  return text.replace(KEY_SHAPES, "<redacted>").slice(0, 2000);
+  return unkey(text).slice(0, 2000);
 }
 
 /** The session id a client sends its hooks: `session_id` (Claude Code, Codex, Gemini CLI) or `conversation_id` (Cursor). */
