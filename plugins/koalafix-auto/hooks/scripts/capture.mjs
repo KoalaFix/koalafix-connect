@@ -234,6 +234,12 @@ export function callText(space) {
 /** The same calls once the person names the space. */
 export const ASKED_CALL = 'once they answer, call the koalafix remember tool with kind "decision" (kind "note" for a finding or result), lane "team" and that space.';
 
+// KFIX-1255 (the 3 Dec staging proof): Codex's capture saved "we're not changing anything for now", said beside an
+// opinion question, as the decision "will not switch for now"; the reason said what to save and never what is not a
+// decision. A choice the person makes to keep something, or not to do it, is still one; a pause is not.
+export const NOT_A_DECISION =
+  "A question, an opinion, an idea still being weighed or a \"not now\" that leaves everything as it was is not a decision: save as a decision only what the person decided or agreed to, or a rule they set.";
+
 // KFIX-771 (the KFIX-770 audit): a changed decision goes under the key that held the old state, so recall never serves
 // the old value as clear beside a keyless note; and the no-duplicates rule names the edit route, so a correction is an
 // edit, not a second note that contradicts the first.
@@ -242,6 +248,7 @@ export const RULES = [
   "Save only what this session worked out, measured or decided, never what it read back from team memory.",
   "Never quote the person's messages or copy any prompt text, and do not set user_words.",
   "Leave out anything personal (health, HR, pay, private life) and any secret, token or credential.",
+  NOT_A_DECISION,
   "A decision that changes a fact already saved under a key goes under that key (recall it, then remember with that key, the new value and replaces: its current ref), not into a decision note.",
   'A decision note about a saved key passes links: [{kind: "about", to: "<that key>"}].',
   "Skip everything this session already saved to the team: look at your earlier koalafix remember calls, and do not save it again in other words, even when its answer said duplicate or near_duplicate; to correct one, edit that note by id, or give its key the new value, instead of saving another.",
