@@ -10,6 +10,11 @@
 // `recall` tools whatever the person's own permission rules allow, and runs with every hook off (no brief, recall,
 // lease or capture of its own; KALIBRATE_CAPTURE=off as well). At most END_MAX_TURNS turns, on the person's own
 // Claude Code sign-in: one model call, which KALIBRATE_CAPTURE_AT_END=off turns off.
+// The run starts in the session's own folder (a resume finds the session there), so it reads none of that folder's
+// own config: only the person's user settings (`--setting-sources user`, so no project or local settings, plugins,
+// environment or helpers a cloned repository could carry) and only the one koalafix server this hook already talks
+// to (`--strict-mcp-config --mcp-config`, so no `.mcp.json` server, plugin server or connector is started). Its header
+// helper is this install's own headers.mjs, run by this Node, both by absolute path.
 // No pass when the session ended by logging out, when every turn was covered, when the person must pick a space and
 // has not picked one for this folder before (they are gone), for a session id that is not a UUID, or when no `claude` executable can be found (CLAUDE_CODE_EXECPATH
 // when it names `claude` or a `.js` entry point run under Node, never a bare node; else `claude` on an absolute PATH
@@ -21,27 +26,24 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { captureReason, capturing, fetchSpaces, isSpacesPage, memberSlugs, pickSpace, projectSlugs } from "./capture.mjs";
+import { mcpEndpoint } from "./project.mjs";
 import { pickedSpace } from "./spaces.mjs";
 import { resolveOnPath } from "./which.mjs";
 
-/**
- * The tools the last pass may call: the koalafix-auto plugin's copy of the server, the koalafix plugin's (whichever of
- * the two Claude Code keeps), a claude.ai connector's (Claude Code keeps it in place of a plugin's server at the same
- * address, named as the person or the Connect panel named it), then a `koalafix init` project's.
- */
-export const END_TOOLS = [
-  "mcp__plugin_koalafix-auto_koalafix__remember",
-  "mcp__plugin_koalafix-auto_koalafix__recall",
-  "mcp__plugin_koalafix_koalafix__remember",
-  "mcp__plugin_koalafix_koalafix__recall",
-  "mcp__claude_ai_koalafix__remember",
-  "mcp__claude_ai_koalafix__recall",
-  "mcp__claude_ai_KoalaFix__remember",
-  "mcp__claude_ai_KoalaFix__recall",
-  "mcp__koalafix__remember",
-  "mcp__koalafix__recall",
-];
+/** The one MCP server the last pass gets (the server this hook already talks to), under this name. */
+export const END_SERVER = "koalafix";
+
+/** The tools the last pass may call: that server's memory tools, and nothing else. */
+export const END_TOOLS = [`mcp__${END_SERVER}__remember`, `mcp__${END_SERVER}__recall`];
+
+/** This install's own header helper, beside this file. */
+const HEADERS = fileURLToPath(new URL("./headers.mjs", import.meta.url));
+
+/** What a Windows shell would expand or stop at inside a double-quoted path (as settings.ts hookArg refuses). */
+// oxlint-disable-next-line no-control-regex -- control characters are exactly what this refuses
+const WINDOWS_UNSAFE = /["$`%!‘-‟\u0000-\u001f\u007f-\u009f]/;
 
 /** The most turns the last pass may take. */
 export const END_MAX_TURNS = 8;
@@ -88,8 +90,38 @@ function isFile(file) {
   }
 }
 
-/** The arguments of the last pass for one session. */
-export function endArgs(reason, sessionId) {
+/** One absolute path, double-quoted for the shell Claude Code runs a header helper in, or null when it cannot be. */
+export function shellPath(file) {
+  if (typeof file !== "string") {
+    return null;
+  }
+  // A drive or UNC path is a Windows path on any host (path.isAbsolute on Linux would call it relative).
+  if (/^[A-Za-z]:[\\/]/.test(file) || file.startsWith("\\\\")) {
+    return WINDOWS_UNSAFE.test(file) ? null : `"${file.replaceAll("\\", "/")}"`;
+  }
+  if (!path.isAbsolute(file)) {
+    return null;
+  }
+  return `"${file.replace(/(["\\$`])/g, (char) => `\\${char}`)}"`;
+}
+
+/**
+ * The `--mcp-config` of the last pass: only the koalafix server at `serverUrl`, its token from this install's header
+ * helper (`--user` for a plugin install, else the project's `.kalibrate/` as `koalafix init` set it up), run by this
+ * Node. Null when either path cannot go in a command.
+ */
+export function endMcpConfig(serverUrl, user, execPath = process.execPath, headers = HEADERS) {
+  const node = shellPath(execPath);
+  const helper = shellPath(headers);
+  if (node === null || helper === null) {
+    return null;
+  }
+  const headersHelper = `${node} ${helper}${user ? " --user" : ""}`;
+  return JSON.stringify({ mcpServers: { [END_SERVER]: { type: "http", url: mcpEndpoint(serverUrl), headersHelper } } });
+}
+
+/** The arguments of the last pass for one session, with `mcpConfig` from endMcpConfig. */
+export function endArgs(reason, sessionId, mcpConfig) {
   return [
     "-p",
     reason,
@@ -99,8 +131,13 @@ export function endArgs(reason, sessionId) {
     "--no-session-persistence",
     "--max-turns",
     String(END_MAX_TURNS),
+    "--setting-sources",
+    "user",
     "--settings",
     JSON.stringify({ disableAllHooks: true }),
+    "--strict-mcp-config",
+    "--mcp-config",
+    mcpConfig,
     "--tools",
     "",
     "--permission-mode",
@@ -114,7 +151,7 @@ export function endArgs(reason, sessionId) {
  * Starts the last pass if one is owed, and resolves to what it did ("started", or why not). Never rejects: a pass that
  * cannot start leaves the session as it would have been without one.
  */
-export async function startEndPass({ target, root, cwd, sessionId, env, deadlineAt }) {
+export async function startEndPass({ target, root, cwd, sessionId, env, deadlineAt, user = false }) {
   try {
     if (!SESSION_ID.test(sessionId)) {
       return "not a session id";
@@ -123,12 +160,16 @@ export async function startEndPass({ target, root, cwd, sessionId, env, deadline
     if (executable === null) {
       return "no claude executable";
     }
+    const mcpConfig = endMcpConfig(target.url, user);
+    if (mcpConfig === null) {
+      return "no server config";
+    }
     const page = await fetchSpaces(target, deadlineAt);
     const choice = isSpacesPage(page) ? pickSpace(memberSlugs(page), projectSlugs(root), pickedSpace(root, env)) : null;
     if (choice === null || !("space" in choice)) {
       return "no single space";
     }
-    const passArgs = endArgs(captureReason(choice, "claude-code", true), sessionId);
+    const passArgs = endArgs(captureReason(choice, "claude-code", true), sessionId, mcpConfig);
     // A JavaScript entry point (an npm install's cli.js) runs under this Node; a native `claude` starts as itself.
     const script = /\.(?:c|m)?js$/i.test(executable);
     const child = spawn(script ? process.execPath : executable, script ? [executable, ...passArgs] : passArgs, {

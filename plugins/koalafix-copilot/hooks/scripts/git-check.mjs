@@ -213,7 +213,29 @@ export async function uncoveredPaths(paths, ask, maxAsks = MAX_ASKS, progress = 
   return { uncovered, unchecked: left, overlaps: [...overlaps.values()], asks };
 }
 
-/** Uncovered files grouped for the warning: a folder with two or more of them shows once, as `folder/ (n files)`. */
+/**
+ * Characters a file name may not show raw: control (C0, DEL, C1), invisible format (bidi overrides, tag characters),
+ * the Unicode line and paragraph separators, and frame brackets.
+ */
+const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}<>]/gu;
+
+/**
+ * A repository path as the warning shows it (KFIX-1131). The repository's author picks its file names, so every name is
+ * quoted, and a line break, escape code, line separator, bidi override or tag bracket inside it is written as an
+ * escape: the name stays inside its quotes on KoalaFix's own line, so it can neither forge a "koalafix:" line, pass as
+ * KoalaFix's words, nor drive the terminal. The edit check's rescope note uses it too (KFIX-1169).
+ */
+export function shownPath(path) {
+  return JSON.stringify(String(path)).replace(UNSAFE, (char) =>
+    // One escape per UTF-16 unit, so a format character beyond U+FFFF (a tag character) is written as its pair.
+    char
+      .split("")
+      .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`)
+      .join(""),
+  );
+}
+
+/** Uncovered files grouped for the warning, each quoted: a folder with two or more shows once, as `"folder/" (n files)`. */
 export function grouped(files) {
   const byFolder = new Map();
   for (const file of files) {
@@ -224,15 +246,14 @@ export function grouped(files) {
   const entries = [];
   for (const [folder, inside] of byFolder) {
     if (inside.length > 1 && folder !== "") {
-      entries.push(`${folder}/ (${inside.length} files)`);
+      entries.push(`${shownPath(`${folder}/`)} (${inside.length} files)`);
     } else {
-      entries.push(...inside);
+      entries.push(...inside.map(shownPath));
     }
   }
   return entries.length > SHOWN ? `${entries.slice(0, SHOWN).join(", ")} and ${entries.length - SHOWN} more` : entries.join(", ");
 }
 
-/** Server text for a terminal: control characters (escape codes, line breaks) become spaces, so none can forge a line. */
 /** The teammate by display name, else their handle (KOA2-542). */
 function nameOf(work) {
   for (const value of [work.who_name, work.who]) {
@@ -243,10 +264,12 @@ function nameOf(work) {
   return "someone";
 }
 
+/** Server text for a terminal: control characters (escape codes, line breaks) become spaces, so none can forge a line. */
 function plain(value) {
   return Array.from(String(value), (char) => {
     const code = char.charCodeAt(0);
-    return code < 0x20 || (code >= 0x7f && code < 0xa0) ? " " : char;
+    // U+2028 and U+2029 (line and paragraph separators) too: an agent reading stderr may take them as a line break.
+    return code < 0x20 || (code >= 0x7f && code < 0xa0) || code === 0x2028 || code === 0x2029 ? " " : char;
   }).join("");
 }
 

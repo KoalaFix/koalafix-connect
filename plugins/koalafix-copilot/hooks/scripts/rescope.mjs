@@ -11,7 +11,10 @@
 // Plain ESM, Node 22 APIs only, no dependencies.
 
 import { IDEMPOTENCY_META, ToolError, callTool, isRecord } from "./connect.mjs";
+import { gateWhyLines } from "./gate.mjs";
+import { shownPath } from "./git-check.mjs";
 import { closeReplaced } from "./lease-close.mjs";
+import { framed } from "./memory-frame.mjs";
 import { leaseKey, writeState } from "./wip.mjs";
 
 /**
@@ -24,15 +27,19 @@ export function shouldRescope(answer, state, mode = "warn") {
     && state !== null && state.autoLease === true && typeof state.lease === "string" && Number.isInteger(state.leases);
 }
 
-/** The line the agent reads once the hook has checked it in on `paths`. */
+/**
+ * The line the agent reads once the hook has checked it in on `paths`. A staged file's name comes from the repository's
+ * author, so each is quoted and escaped as the git hook's warning shows it (KFIX-1169): no line or paragraph
+ * separator, bidi control or tag bracket reaches the agent's context raw.
+ */
 export function rescopedText(lease, paths) {
-  const shown = paths.slice(0, 5).map((one) => JSON.stringify(one)).join(", ") + (paths.length > 5 ? ` and ${paths.length - 5} more` : "");
+  const shown = paths.slice(0, 5).map(shownPath).join(", ") + (paths.length > 5 ? ` and ${paths.length - 5} more` : "");
   return `KoalaFix: the hook checked you in on ${shown} (lease ${lease}), so teammates see which files you are changing. Edit on; for files outside these, work(action: "start", paths: [...]) first. The session-end hook closes the lease, or call work(action: "done", lease: "${lease}") with the outcome when you finish.`;
 }
 
 /** What Claude Code (and Codex) read for it: context in front of the edit, never a permission decision. */
-export function rescopedOutput(client, lease, paths) {
-  return client === "claude-code" || client === "codex" ? `${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: rescopedText(lease, paths) } })}\n` : "";
+export function rescopedOutput(client, lease, paths, why) {
+  return client === "claude-code" || client === "codex" ? `${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: framed([rescopedText(lease, paths)], gateWhyLines(why)) } })}\n` : "";
 }
 
 /**

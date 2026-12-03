@@ -93,7 +93,7 @@ if (mode !== "off") {
       : null;
     const shown = rescoped === null ? answer : { ...answer, decision: "allow", reason: "covered", scope: paths };
     if (rescoped !== null) {
-      stdout = rescopedOutput(args.client, rescoped, paths);
+      stdout = rescopedOutput(args.client, rescoped, paths, answer.why);
     } else if (!alreadyShown(state, answer, mode)) {
       stdout = gateOutputFor(args.client, answer, mode);
     }

@@ -234,14 +234,14 @@ export function gateCall(client, input, platform = process.platform) {
  * Where a client has no note, a warn's teammates still reach the agent through the prompt hook's news and recall.
  */
 export function gateOutputFor(client, answer, mode) {
+  if (client === "claude-code" || client === "codex") {
+    return gateOutput(answer, mode);
+  }
   if (mode === "off" || !isRecord(answer) || typeof answer.message !== "string" || !["warn", "block"].includes(answer.decision)) {
     return "";
   }
   const deny = answer.decision === "block" && mode === "block";
   const message = gateText(answer, mode);
-  if (client === "claude-code" || client === "codex") {
-    return gateOutput(answer, mode);
-  }
   if (client === "gemini-cli") {
     return deny ? `${JSON.stringify({ decision: "deny", reason: message })}\n` : "";
   }
