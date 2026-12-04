@@ -13,7 +13,8 @@
 // 4. No file holds a token, a key or a bearer header, and no hook file names a server: the scripts find the
 //    person's server and token at run time, so the bundle carries neither.
 // 5. The listed koalafix plugin runs nothing on the machine, so the OpenAI and Claude directories take it: no hooks, no
-//    headersHelper, no headers, no displayName in its Claude manifest (the Claude directory refused the hooks plugin
+//    headersHelper, no headers (its server is type, url and at most oauth.authServerMetadataUrl on its own origin),
+//    no displayName in its Claude manifest (the Claude directory refused the hooks plugin
 //    koalafix-auto 0.5.3 and 0.5.9 for command hooks and a headersHelper, accepted only from Verified organisations,
 //    and flagged a field from another tool's manifest).
 // 6. The Copilot plugin's copies (scripts, skill, licence) equal their originals (scripts/copies.mjs), it ships no
@@ -217,9 +218,18 @@ if (files.some((file) => rel(file).startsWith("plugins/koalafix/") && /\.json$/.
   problems.push("plugins/koalafix names a headersHelper: the listed plugin must run nothing on the machine");
 }
 for (const [name, entry] of Object.entries(servers(path.join(listed, ".mcp.json")))) {
-  const extra = Object.keys(entry).filter((key) => key !== "type" && key !== "url");
+  const extra = Object.keys(entry).filter((key) => key !== "type" && key !== "url" && key !== "oauth");
   if (extra.length > 0) {
-    problems.push(`plugins/koalafix/.mcp.json server ${name} has ${extra.join(", ")}: the listed plugin names its server by type and url only (no headers, nothing run)`);
+    problems.push(`plugins/koalafix/.mcp.json server ${name} has ${extra.join(", ")}: the listed plugin names its server by type, url and oauth only (no headers, nothing run)`);
+  }
+  // oauth carries one key: Claude Code's authServerMetadataUrl, our own RFC 8414 metadata on the server's origin, so
+  // Claude Code reads the sign-in address from us on every sign-in instead of one it remembered from before the server
+  // named itself as issuer (a remembered Supabase address showed in "Open ... to authorize koalafix?", 4 Dec 2026).
+  if (entry.oauth !== undefined) {
+    const wantedMetadata = `${new URL(entry.url).origin}/.well-known/oauth-authorization-server`;
+    if (JSON.stringify(entry.oauth) !== JSON.stringify({ authServerMetadataUrl: wantedMetadata })) {
+      problems.push(`plugins/koalafix/.mcp.json server ${name} has oauth ${JSON.stringify(entry.oauth)}: it may only be {"authServerMetadataUrl": "${wantedMetadata}"}`);
+    }
   }
 }
 // The directory flagged an unrecognised field and a field from another tool's manifest (displayName), and refuses

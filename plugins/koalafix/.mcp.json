@@ -2,7 +2,10 @@
   "mcpServers": {
     "koalafix": {
       "type": "http",
-      "url": "https://mcp.koalafix.com/mcp"
+      "url": "https://mcp.koalafix.com/mcp",
+      "oauth": {
+        "authServerMetadataUrl": "https://mcp.koalafix.com/.well-known/oauth-authorization-server"
+      }
     }
   }
 }
