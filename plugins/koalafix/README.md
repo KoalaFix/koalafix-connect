@@ -6,7 +6,13 @@ see who is working on what, so the next session and the rest of the team can pic
 
 ## Install
 
-From the Claude directory: find KoalaFix, add it, then on the plugin's Connectors tab choose Connect and sign in.
+From the Claude directory: find KoalaFix and add it.
+
+Then connect it, once. Adding the plugin does not sign you in, and Claude cannot use KoalaFix until you do:
+
+- In Claude (web, desktop, Cowork): open Customize, then Plugins, then KoalaFix, then the Connectors tab, and choose
+  Connect. Or ask Claude to "start KoalaFix" and it shows you the way.
+- In Claude Code: run `/mcp`, pick `koalafix` and choose to authenticate.
 
 Claude Code, from a shell:
 
@@ -20,6 +26,7 @@ claude plugin install koalafix@koalafix-connect
 - One remote MCP server, `koalafix`, at `https://mcp.koalafix.com/mcp` (streamable HTTP), with ten tools: `recall`,
   `open`, `remember`, `save`, `verify`, `work`, `share`, `settle`, `docs_search` and `docs_read`. Your client shows
   which of them change something and asks you as its settings say.
+- A second skill, `start`, that connects KoalaFix and shows it working: ask Claude to "start KoalaFix".
 - A skill that tells Claude when to use them. Claude checks team memory on its own when the work or the question is
   about your team's own code, services or decisions, saves a team decision you state and tells you what it saved, and
   opens and closes a work item for a task you begin on the team's work. "How Claude uses it" below has the detail.
@@ -42,8 +49,9 @@ claude plugin install koalafix@koalafix-connect
 
 ## Sign in
 
-The first time Claude uses a KoalaFix tool, your client opens the KoalaFix sign-in page (OAuth). Sign in with your
-KoalaFix account. In Claude Code you can also run `/mcp`, pick `koalafix` and choose to authenticate.
+Connect opens the KoalaFix sign-in page in your browser (OAuth). Sign in with your KoalaFix account. Until you have
+connected, Claude has no KoalaFix tools: ask it about your team's memory and it tells you how to connect instead of
+answering.
 
 You need a KoalaFix account to sign in. A team admin invites you by email, or ask at support@koalafix.com.
 

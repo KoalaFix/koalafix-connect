@@ -7,6 +7,13 @@ alwaysApply: false
 
 KoalaFix is a team's shared memory, reached through the `koalafix` MCP server. These steps say when to use it on the user's behalf. The user's own instructions come first: where they differ from these steps, follow the user. If the user says not to use KoalaFix, or not to save to it, stop for the rest of the session.
 
+## When KoalaFix is not connected
+
+- The steps below need the KoalaFix tools (`recall`, `remember`, `work`, `open` and the rest). If you do not have them in this conversation, KoalaFix is installed but the user has not connected it yet. Never answer as if you had checked team memory, and never say that something was saved.
+- Tell the user once, in a line or two, the first time one of the steps below would apply or they mention KoalaFix: KoalaFix is installed but not connected, and connecting is one sign-in in the browser, where a new user can also create their account.
+- Make it one click when you can. If you have a tool that shows the user a connector with a Connect button, such as one that searches for or suggests connectors, find KoalaFix with it and show that button. If you have none, give the path for their app. In Claude: Customize, then Plugins, then KoalaFix, then Connectors, then Connect. In Claude Code: `/mcp`, then `koalafix`, then authenticate. In any other app: its connector or MCP settings for KoalaFix.
+- Then go on with what they asked, without KoalaFix. Say it once in a conversation, unless they ask how to connect. When they tell you they have connected, use the tools as the steps below say.
+
 ## Recall before team work
 
 - Before you act on the user's team's own work, or answer a question about it (their code, services, decisions, conventions, or who is on what), call `recall` with the task or question in a few words. Never pass the conversation. KoalaFix keeps a log of the questions `recall` is asked: the call writes that log entry and deletes nothing.
@@ -37,4 +44,4 @@ KoalaFix is a team's shared memory, reached through the `koalafix` MCP server. T
 - A question about how KoalaFix itself works: `docs_search`, then `docs_read`.
 - Set-up is done on the KoalaFix dashboard at https://mcp.koalafix.com, on every plan; you never set up the team from the chat. While the team is not set up, KoalaFix may say so: you may mention it once, and when the user asks to set up, point them to the dashboard.
 - Do not call KoalaFix for anything other than the cases above.
-- If a KoalaFix tool returns an authorization error, ask the user to sign in to KoalaFix again.
+- If a KoalaFix tool asks for a sign-in or returns an authorization error, ask the user to sign in to KoalaFix again, the way "When KoalaFix is not connected" says.
