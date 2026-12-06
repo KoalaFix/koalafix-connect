@@ -45,7 +45,7 @@ const outcome = await runWithBudget(budgetFrom(env, BUDGETS.sessionEnd), async (
   // Claude Code only: the decision capture's last pass over turns no capture covered (capture-end.mjs).
   const cwd = env.CLAUDE_PROJECT_DIR ?? (typeof input.cwd === "string" ? input.cwd : project);
   const owed = args.client === "claude-code" && endPassDue(state, env, input);
-  const startPass = () => (owed ? startEndPass({ target, root: project, cwd, sessionId, env, deadlineAt }) : null);
+  const startPass = () => (owed ? startEndPass({ target, root: project, cwd, sessionId, env, deadlineAt, user: args.user === true }) : null);
   if (state === null || state.lease === null) {
     if (state !== null) {
       removeState(key, env);

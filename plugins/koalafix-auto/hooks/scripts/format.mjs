@@ -39,14 +39,21 @@ function ownLine(line) {
 }
 
 /** The brief's heading for the team's confirmed rules, word for word as the server writes it (mcp-server brief-rules.ts). */
-export const RULES_HEADING = "Standing rules (confirmed by the team; follow them):";
+export const RULES_HEADING = "Team rules on record (confirmed by an admin or lead). The user's own instructions come first:";
 
 /**
- * The confirmed rules out of the memory lines: the lines under RULES_HEADING up to the next blank line (ADR-0064). Only
+ * The heading a server from before the directory review (20 Nov 2026) writes. Still read, so these hooks frame the
+ * rules from a server on either side of the change; the rules go out under RULES_RULE whichever heading came in.
+ */
+export const OLD_RULES_HEADING = "Standing rules (confirmed by the team; follow them):";
+
+/**
+ * The confirmed rules out of the memory lines: the lines under RULES_HEADING (or OLD_RULES_HEADING) up to the next blank line (ADR-0064). Only
  * the server writes that exact line: a teammate's text in a brief always starts "- ", so it cannot fake the heading.
  */
 function takeRules(memory) {
-  const at = memory.indexOf(RULES_HEADING);
+  const now = memory.indexOf(RULES_HEADING);
+  const at = now === -1 ? memory.indexOf(OLD_RULES_HEADING) : now;
   if (at === -1) {
     return { rules: [], rest: memory };
   }

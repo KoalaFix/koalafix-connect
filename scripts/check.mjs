@@ -13,9 +13,10 @@
 // 4. No file holds a token, a key or a bearer header, and no hook file names a server: the scripts find the
 //    person's server and token at run time, so the bundle carries neither.
 // 5. The listed koalafix plugin runs nothing on the machine, so the OpenAI and Claude directories take it: no hooks, no
-//    headersHelper, no headers, no displayName in its Claude manifest (the Claude directory refused the hooks plugin
-//    koalafix-auto 0.5.3 and 0.5.9 for command hooks and a headersHelper, accepted only from Verified organisations,
-//    and flagged a field from another tool's manifest).
+//    headersHelper, no headers (its server is type, url and at most oauth.authServerMetadataUrl on its own origin),
+//    (the Claude directory refused the hooks plugin koalafix-auto 0.5.3 and 0.5.9 for command hooks and a
+//    headersHelper, accepted only from Verified organisations). Its Claude manifest and its marketplace entry carry
+//    displayName "KoalaFix", the name the connector listing has.
 // 6. The Copilot plugin's copies (scripts, skill, licence) equal their originals (scripts/copies.mjs), it ships no
 //    other file, its adapter exists, its marketplace entry matches its name, version and folder, its mcp.json names
 //    exactly the koalafix plugin's server, and the adapter's tests pass.
@@ -78,7 +79,7 @@ for (const [file, value] of Object.entries(HOOK_FILES)) {
       problems.push(`${file} runs hooks/scripts/${name}, which is not in plugins/koalafix-auto/hooks/scripts`);
     }
   }
-  for (const [, name] of body.matchAll(/\$\{PLUGIN_ROOT\}\/(hooks\/[a-z-]+\.mjs)/g)) {
+  for (const [, name] of body.matchAll(/\$\{PLUGIN_ROOT\}\/(hooks\/(?:scripts\/)?[a-z-]+\.mjs)/g)) {
     if (!fs.existsSync(path.join(root, "plugins", "koalafix-copilot", name))) {
       problems.push(`${file} runs ${name}, which is not in plugins/koalafix-copilot`);
     }
@@ -217,21 +218,37 @@ if (files.some((file) => rel(file).startsWith("plugins/koalafix/") && /\.json$/.
   problems.push("plugins/koalafix names a headersHelper: the listed plugin must run nothing on the machine");
 }
 for (const [name, entry] of Object.entries(servers(path.join(listed, ".mcp.json")))) {
-  const extra = Object.keys(entry).filter((key) => key !== "type" && key !== "url");
+  const extra = Object.keys(entry).filter((key) => key !== "type" && key !== "url" && key !== "oauth");
   if (extra.length > 0) {
-    problems.push(`plugins/koalafix/.mcp.json server ${name} has ${extra.join(", ")}: the listed plugin names its server by type and url only (no headers, nothing run)`);
+    problems.push(`plugins/koalafix/.mcp.json server ${name} has ${extra.join(", ")}: the listed plugin names its server by type, url and oauth only (no headers, nothing run)`);
+  }
+  // oauth carries one key: Claude Code's authServerMetadataUrl, our own RFC 8414 metadata on the server's origin, so
+  // Claude Code reads the sign-in address from us on every sign-in instead of one it remembered from before the server
+  // named itself as issuer (a remembered Supabase address showed in "Open ... to authorize koalafix?", 4 Dec 2026).
+  if (entry.oauth !== undefined) {
+    const wantedMetadata = `${new URL(entry.url).origin}/.well-known/oauth-authorization-server`;
+    if (JSON.stringify(entry.oauth) !== JSON.stringify({ authServerMetadataUrl: wantedMetadata })) {
+      problems.push(`plugins/koalafix/.mcp.json server ${name} has oauth ${JSON.stringify(entry.oauth)}: it may only be {"authServerMetadataUrl": "${wantedMetadata}"}`);
+    }
   }
 }
-// The directory flagged an unrecognised field and a field from another tool's manifest (displayName), and refuses
-// anything run on the machine: the Claude manifest carries exactly these keys; the server comes from .mcp.json and the
-// skill from skills/, both found by their default paths.
-const LISTED_CLAUDE_KEYS = ["name", "version", "description", "author", "homepage", "repository", "license", "keywords", "icon", "documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"];
+// The directory flagged an unrecognised field in November 2026 and refuses anything run on the machine: the Claude
+// manifest carries exactly these keys; the server comes from .mcp.json and the skill from skills/, both found by their
+// default paths. displayName is Claude Code's documented field ("Set displayName in plugin.json for the label users
+// see", code.claude.com/docs/en/plugins/publish): without it Claude title-cases the name to "Koalafix" beside the
+// connector listing's "KoalaFix" (KFIX-1416, 5 Dec 2026).
+const LISTED_CLAUDE_KEYS = ["name", "displayName", "version", "description", "author", "homepage", "repository", "license", "keywords", "icon", "documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"];
 const listedClaude = JSON.parse(read(path.join(listed, ".claude-plugin", "plugin.json")));
 for (const key of Object.keys(listedClaude).filter((key) => !LISTED_CLAUDE_KEYS.includes(key))) {
   problems.push(`plugins/koalafix/.claude-plugin/plugin.json has ${key}: the listed plugin's Claude manifest carries only ${LISTED_CLAUDE_KEYS.join(", ")}`);
 }
 if (listedClaude.name !== "koalafix" || !/^\d+\.\d+\.\d+$/.test(String(listedClaude.version))) {
   problems.push("plugins/koalafix/.claude-plugin/plugin.json must be named koalafix with a semver version");
+}
+const LISTED_DISPLAY_NAME = "KoalaFix";
+const listedEntry = JSON.parse(read(path.join(root, ".claude-plugin", "marketplace.json"))).plugins.find((plugin) => plugin.name === "koalafix");
+if (listedClaude.displayName !== LISTED_DISPLAY_NAME || listedEntry?.displayName !== LISTED_DISPLAY_NAME) {
+  problems.push(`the koalafix plugin's displayName must be "${LISTED_DISPLAY_NAME}" in plugins/koalafix/.claude-plugin/plugin.json and in its .claude-plugin/marketplace.json entry: the name Claude shows, and the connector listing's name`);
 }
 for (const other of [".codex-plugin", ".cursor-plugin"].map((dir) => path.join(listed, dir, "plugin.json"))) {
   if (JSON.parse(read(other)).version !== listedClaude.version) {

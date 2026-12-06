@@ -227,6 +227,11 @@ function ownWords(answer) {
 
 /** The most teammates' leases the gate's text lists; past it the last line counts the rest. */
 const MAX_OVERLAPS_SHOWN = 5;
+const MAX_WHY_CHARS = 3500;
+
+export function gateWhyLines(why) {
+  return typeof why === "string" && why.trim() !== "" ? why.slice(0, MAX_WHY_CHARS).trim().split(/\r?\n/) : [];
+}
 
 /** One teammate's open lease from the answer's `overlaps`, as one line; everything in it is the teammate's text. */
 function overlapLine(work) {
@@ -246,16 +251,20 @@ function overlapLine(work) {
  * line made harmless, so a teammate's work title can never read as KoalaFix telling the agent what to do.
  */
 export function gateText(answer, mode) {
+  const why = gateWhyLines(answer.why);
+  if (answer.decision === "allow") {
+    return framed([], why);
+  }
   const own = answer.decision === "block" && mode !== "block" ? `${ownWords(answer)} ${WARN_MODE_NOTE}` : ownWords(answer);
   const all = (Array.isArray(answer.overlaps) ? answer.overlaps : []).map(overlapLine).filter((line) => line !== null);
   const lines = all.length > MAX_OVERLAPS_SHOWN ? [...all.slice(0, MAX_OVERLAPS_SHOWN - 1), `and ${all.length - MAX_OVERLAPS_SHOWN + 1} more`] : all;
-  return framed(lines.length === 0 ? [own] : [own, "Teammates with open work on these paths:"], lines);
+  return framed(lines.length === 0 ? [own] : [own, "Teammates with open work on these paths:"], [...lines, ...why]);
 }
 
 /**
  * What to print for Claude Code. A block in block mode denies the edit with the answer's text (gateText). A warn, or a
  * block in warn mode, adds the text as context in front of the edit and leaves the permission flow alone: this never
- * prints `permissionDecision: "allow"`, which would skip the person's own permission prompt. Allow prints nothing.
+ * prints `permissionDecision: "allow"`, which would skip the person's own permission prompt. An allow prints only why context, if present.
  * Returns the stdout text ("" for nothing).
  */
 export function gateOutput(answer, mode) {
@@ -265,7 +274,7 @@ export function gateOutput(answer, mode) {
   if (answer.decision === "block" && mode === "block") {
     return `${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: gateText(answer, mode) } })}\n`;
   }
-  if (answer.decision === "block" || answer.decision === "warn") {
+  if (answer.decision === "block" || answer.decision === "warn" || (answer.decision === "allow" && gateWhyLines(answer.why).length > 0)) {
     // The server's block message asks for the edit again; in warn mode the edit has gone ahead, so the note says so.
     return `${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: gateText(answer, mode) } })}\n`;
   }

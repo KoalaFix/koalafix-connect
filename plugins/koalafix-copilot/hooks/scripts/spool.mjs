@@ -28,11 +28,15 @@ const STALE_CLAIM_MS = 5 * 60 * 1000;
 /**
  * `KALIBRATE_HOME` when it is an absolute path, else `~/.kalibrate`. A relative one is ignored: a project can set
  * environment variables for its sessions (a `.env`, a client's project settings), and a relative home would let a
- * cloned repository plant its own credentials file and steer where a plugin hook sends the person's prompts.
+ * cloned repository plant its own credentials file and steer where a plugin hook sends the person's prompts. A network
+ * path (`\\host\share`, `//host/share`, `\\?\UNC\...`) is ignored too: it is absolute on Windows, and opening it can
+ * send the person's Windows login to that host and read a credentials file the host's owner wrote (KFIX-1128).
  */
 export function kalibrateHome(env = process.env) {
   const home = env.KALIBRATE_HOME;
-  return typeof home === "string" && home !== "" && path.isAbsolute(home) ? home : path.join(os.homedir(), ".kalibrate");
+  return typeof home === "string" && home !== "" && path.isAbsolute(home) && !/^[\\/]{2}/.test(home)
+    ? home
+    : path.join(os.homedir(), ".kalibrate");
 }
 
 export function spoolDir(env = process.env) {
