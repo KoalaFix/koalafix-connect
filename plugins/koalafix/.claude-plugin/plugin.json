@@ -13,8 +13,11 @@
   "keywords": [
     "memory",
     "team-memory",
+    "shared-memory",
+    "notes",
+    "ai-agents",
+    "knowledge-base",
     "work-items",
-    "agents",
     "mcp"
   ],
   "icon": "./assets/koalafix-512.png",
