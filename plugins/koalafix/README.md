@@ -27,9 +27,12 @@ claude plugin install koalafix@koalafix-connect
 - One remote MCP server, `koalafix`, at `https://mcp.koalafix.com/mcp` (streamable HTTP), with ten tools: `recall`,
   `open`, `remember`, `save`, `verify`, `work`, `share`, `settle`, `docs_search` and `docs_read`. Your client shows
   which of them change something and asks you as its settings say.
-- A second skill, `start`, that connects KoalaFix and shows it working: ask Claude to "start KoalaFix".
-- A skill that tells Claude when to use them. Claude checks team memory on its own when the work or the question is
-  about your team's own code, services or decisions, saves a team decision you state and tells you what it saved, and
+- A second skill, `start`, that helps you connect KoalaFix, see matching work memories or save a few work facts you
+  ask it to save. If KoalaFix confirms a new save, it shows what was saved and how to check for it in a new chat.
+  Ask Claude to "start KoalaFix".
+- A skill that tells Claude when to use them. Claude checks your memory on its own when the work or the question is
+  about your own work or your team's code, services or decisions, saves a decision or preference you state and tells
+  you what it saved, and
   opens and closes a work item for a task you begin on the team's work. "How Claude uses it" below has the detail.
 
 ## What it runs, sends and keeps
@@ -37,8 +40,8 @@ claude plugin install koalafix@koalafix-connect
 - It runs nothing on your machine: no scripts, no hooks, no background process.
 - It talks to one address, the KoalaFix server above. Before you sign in, Claude can only read the server's list of
   tools, and the server keeps nothing from it; every tool call is refused until you sign in.
-- What Claude sends is what it puts into a KoalaFix tool: a question in a few words about the team work in hand, a
-  team decision, rule or fact you stated, a note you asked it to keep, the name of a task you began on the team's work,
+- What Claude sends is what it puts into a KoalaFix tool: a question in a few words about the work in hand, yours or
+  your team's, a decision, preference, rule or fact you stated, a note you asked it to keep, the name of a task you began on the team's work,
   or the id of a record. Claude chooses that text, so it may include something you said. KoalaFix does not receive
   Claude's replies, your files or the rest of the conversation.
 - KoalaFix keeps what you and your team save. It also keeps a log of the questions `recall` is asked (secrets removed)
@@ -59,12 +62,15 @@ You need a KoalaFix account to sign in. A team admin invites you by email, or as
 
 ## How Claude uses it
 
-- Before Claude works on your team's own code, services or decisions, or answers a question about them, it checks team
-  memory on its own with `recall`: the task or question in a few words, never the conversation. You get the verdict
-  first (clear, stale, conflict or unknown). A general question that is not about your team gets no call.
+- Before Claude works on your own work or your team's code, services or decisions, or answers a question about them,
+  it checks memory on its own with `recall`: the task or question in a few words, never the conversation. You get the
+  verdict first (clear, stale, conflict or unknown). A general question that is not about your work or your team's gets
+  no call.
 - A team decision, rule or durable fact you state or agree to: Claude saves it for the team with `remember` and tells
   you in the same reply exactly what it saved. Your teammates and their assistants can read it. It saves the decision,
-  never the conversation, nothing personal and no password, key or token. Something Claude worked out itself, or a
+  never the conversation, nothing personal and no password, key or token. If you use KoalaFix on your own, a decision,
+  preference or lasting fact about your work is saved the same way, and your other connected AI tools can read it.
+  Something Claude worked out itself, or a
   teammate's fact it thinks is wrong, is saved only if you agree.
 - A task you begin on the team's shared work, and before Claude edits the team's files: Claude opens a work item with
   `work`, says so in one line, tells you about any overlapping work, and closes the item when the task is done. Files a
