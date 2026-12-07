@@ -1,6 +1,6 @@
 ---
 name: start
-description: Use for explicit first-time setup or connection requests such as "start KoalaFix" or "Save what you know about my work to KoalaFix, then show me what you saved". Helps the user connect, see matching work memory or make an authorized first save. Not for everyday work, a routine status or capabilities question, or a search with no matches.
+description: Use for explicit first-time setup or connection requests such as "start KoalaFix", "Save what you know about my work to KoalaFix, then show me what you saved" or "Save what you already know about my work to KoalaFix". Helps the user connect, see matching work memory or fill it with a reviewed first batch of work facts. Not for everyday work, a routine status or capabilities question, or a search with no matches.
 ---
 
 # Start with KoalaFix
@@ -29,8 +29,11 @@ Use the `koalafix` MCP server. Keep it short and follow the user's instructions.
 
 ## 4. No matching work memory: offer a first save
 
-- Say that these would be saved to the workspace's team memory, even if they're the only member now. The connect-screen sentence or another explicit request to save is authorization; a request to start, connect or check status is not. If they haven't authorized saving, offer it and wait. If `remember` is unavailable, say you can't save from this conversation.
-- Choose up to five short facts or decisions the user has stated about their work, from this conversation or available memory. Don't ask them to repeat known facts. If there are none, ask "What are you working on?" and use their answer. Don't guess or include private or sensitive details, passwords, keys or tokens, including in URLs and connection strings.
+- Say that these would be saved to the workspace's team memory, even if they're the only member now. The connect-screen sentence or another explicit request to save is the go-ahead to gather and show the list below; a request to start, connect or check status is not, so offer it and wait. If `remember` is unavailable, say you can't save from this conversation.
+- Gather what you already know about their work from every place this app gives you: this conversation, your own memory of the user, past chats you can search (for example `conversation_search` or `recent_chats` when you have them), the project's files and instructions, and in a coding client the repository's CLAUDE.md, AGENTS.md and README. Use only what the user said or what those sources plainly show; don't guess, and don't ask them to repeat known facts. If there is nothing, ask "What are you working on?" and use their answer.
+- Aim for about 10 short facts, at most 15: what they work on, the tools and stack, decisions made, the people they work with and what each does ("Sam runs the billing service"), and how they like work done. A person is saved only as a fact about the work: never invite anyone, add them to the workspace or draft a team map.
+- Leave out anything personal (health, family, money, home life) and any password, key or token, including in URLs and connection strings.
+- Show the list once, grouped under Work, Tools, Decisions, People and How I work, in plain words, and ask which to save. Save only after their yes, and only the lines they kept. This one review covers the batch, even when their first message already asked to save.
 - Before each write, check the proposed key with `recall({key: "booking.database"})` in the same workspace. Skip it if a key exists even without a visible current value, a similar key is reported, or it's unclear whether the key is unused. A hidden-memory warning, an ambiguous result or an error is not clearance to write. Don't change an existing value or count it as newly saved. For a sign-in error stop the batch and follow step 2; report any earlier confirmed saves first.
 - Only after a clear miss for that key, make one `remember` call with `content`, the key, a value and its kind. Use `new_key: true` to keep the write from being routed to a different spelling; it is not a create-only guarantee. For example: `remember({content: "The booking site uses PostgreSQL.", key: "booking.database", value: "PostgreSQL", kind: "fact", new_key: true})`.
 
@@ -54,3 +57,4 @@ Only after at least one confirmed new save, invite the user to open a new conver
 ## 8. What happens from here
 
 - If helpful, show them what they can ask for explicitly next time: "Check KoalaFix for what we decided about the booking site" or "Save this work decision to KoalaFix". Don't promise automatic recall or saving in later chats.
+- Offer one line they can add to their own standing instructions in this app (in Claude, the personal preferences in Settings or a project's instructions): "Before answering about my work, check KoalaFix. When we decide something, offer to save it." Give the line and where it goes; never change their settings yourself.
