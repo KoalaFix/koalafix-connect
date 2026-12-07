@@ -1,54 +1,54 @@
 ---
 name: start
-description: Connects KoalaFix and takes a new user to their first saved memory, in a few minutes. Use when the user has just added or installed KoalaFix, asks to get started with KoalaFix or how to start, set up, connect or sign in to it, says "Save what you know about my work to KoalaFix, then show me what you saved", asks whether KoalaFix is working or what it can do, or when KoalaFix shows their memory has nothing saved yet. Not for everyday work once their memory holds something.
+description: Use for explicit first-time setup or connection requests such as "start KoalaFix" or "Save what you know about my work to KoalaFix, then show me what you saved". Helps the user connect, see matching work memory or make an authorized first save. Not for everyday work, a routine status or capabilities question, or a search with no matches.
 ---
 
 # Start with KoalaFix
 
-KoalaFix is the memory the user's AI tools share, and their team's when they have one, reached through the `koalafix` MCP server. This skill takes a new user from installed to a first saved memory they can see come back somewhere else. Keep it short: they want it working, not a tour. The user's own instructions come first.
+Use the `koalafix` MCP server. Keep it short and follow the user's instructions. If this skill is loaded for ordinary work or a status or capabilities question, answer that question without starting onboarding or writing memory.
 
 ## 1. See whether KoalaFix is connected
 
-Call `open`. KoalaFix is installed but not connected when you do not have its tools (`recall`, `open`, `remember`, `work` and the rest) in this conversation, or when `open` answers with a sign-in, authorization or 401 error: in Claude the tools are listed before the user signs in, and the first call is what asks for the sign-in. Otherwise it is connected: go to step 3 with what `open` returned.
+- If `open` or `recall` is not available, say this conversation lacks the tools needed to check KoalaFix. Give the relevant connection steps below without assuming KoalaFix is installed or signed out.
+- Otherwise call `open({})`. A sign-in request or sign-in error means they need to connect or reconnect; use step 2. For a different error, such as a permission denial, timeout or service failure, say what you could not check and why if known. Do not infer that they are signed out, their memory is empty, or anything was saved. Continue to step 3 only after a successful response.
 
 ## 2. Not connected: get them to Connect
 
-- Say in one line that KoalaFix is installed but not connected yet, and that connecting is one sign-in in the browser, where a new user can also create their account.
-- In Claude (chat, the desktop app or Cowork), say that the plugin works through the KoalaFix connector in Claude's directory, which they add once, and give this link in the same turn: https://claude.ai/directory/46d88a7e-43fc-4a5c-b5dd-dc9954d1ae36. On that page they press Add, then Connect, and sign in. Do not send them to the plugin's own Connectors page, which asks them to add a custom connector instead. Do not call `suggest_connectors` for KoalaFix: for an account that has not added the connector yet, its card says no matching connector was found.
+- Explain the issue you actually saw. If they need to connect, have them sign in in the browser. New users can create an account if sign-up is available to them.
+- If a custom KoalaFix server is already configured, use its sign-in rather than switching to the standard connector. For the standard connector in Claude (chat, the desktop app or Cowork), give the KoalaFix directory link in the same turn: https://claude.ai/directory/46d88a7e-43fc-4a5c-b5dd-dc9954d1ae36. On that page they press Add, then Connect, and sign in. Use this link rather than the plugin's own Connectors page or `suggest_connectors`.
 - In Claude Code: `/mcp`, then `koalafix`, then authenticate. In any other app: its connector or MCP settings for KoalaFix.
 - Ask them to tell you when it is done, and stop there. Do not describe results you cannot get, and never say you checked or saved anything.
 - If the sign-in ends on a page that says KoalaFix is not open to them yet, that is KoalaFix's answer and not a fault on their side. Say so and stop.
 
 ## 3. Connected: see what is there
 
-- Call `recall` about their work in a few words ("what I work on"). Their memory is empty when `recall` finds nothing and `open` shows nothing waiting.
-- Speak to one person by default: "your memory", "your work". Use team wording ("your team's memory", "your team can read it") only when KoalaFix shows teammates: its instructions or results name other people in their workspace.
-- Memory already holds things: do not save anything new. In five lines at most, say KoalaFix is connected, give two or three things it holds and anything `open` shows waiting on them, then offer one thing to try in their own words: "Ask me what you decided about" something they are working on. Then go to step 7.
-- Memory is empty: go to step 4.
+- Call `recall({about: "what I work on"})`. If it fails, stop before writing and handle the error as in step 1. No matches means only that this search found no matching work memory. `open` lists waiting items, not saved memory; report any relevant item separately, including an explicit set-up item. Never infer empty memory from the two results.
+- Talk about "your work" and speak to one person by default. Refer to teammates only when KoalaFix shows them. Still explain where a save goes in step 4; a one-person workspace isn't a private lane.
+- Matching saved facts or notes: do not save anything new in this onboarding flow. In a few lines, show up to three actual results, note anything relevant that's waiting, and suggest a follow-up about their work. Then go to step 7.
+- Successful search with no matching saved facts or notes: say you did not find matching work memory, then go to step 4, whether or not there is a waiting item.
 
-## 4. Empty: save a few true things about their work
+## 4. No matching work memory: offer a first save
 
-- Offer, in one line, to save what you already know about their work from this conversation and your own memory of them. If they said the sentence from the connect screen, or asked to get started, that is their yes.
-- Choose up to five short facts or decisions about their work: what they are building, the tools and stack they use, how they like work done, a decision they have made. Only what they told you or what is plainly true, never a guess. With teammates, only what is about the team's work.
-- Nothing private or sensitive (health, money, family, other people's details) unless they say to. Never a password, key or token, also inside a connection string or URL.
-- Save each one with its own `remember` call, under a key such as `stack.database`, with the fact as its value. Say each one in a line as you save it.
-- You know nothing about their work yet: ask one question ("What are you working on, and what do you use to build it?") and save from their answer.
+- Say that these would be saved to the workspace's team memory, even if they're the only member now. The connect-screen sentence or another explicit request to save is authorization; a request to start, connect or check status is not. If they haven't authorized saving, offer it and wait. If `remember` is unavailable, say you can't save from this conversation.
+- Choose up to five short facts or decisions the user has stated about their work, from this conversation or available memory. Don't ask them to repeat known facts. If there are none, ask "What are you working on?" and use their answer. Don't guess or include private or sensitive details, passwords, keys or tokens, including in URLs and connection strings.
+- Before each write, check the proposed key with `recall({key: "booking.database"})` in the same workspace. Skip it if a key exists even without a visible current value, a similar key is reported, or it's unclear whether the key is unused. A hidden-memory warning, an ambiguous result or an error is not clearance to write. Don't change an existing value or count it as newly saved. For a sign-in error stop the batch and follow step 2; report any earlier confirmed saves first.
+- Only after a clear miss for that key, make one `remember` call with `content`, the key, a value and its kind. Use `new_key: true` to keep the write from being routed to a different spelling; it is not a create-only guarantee. For example: `remember({content: "The booking site uses PostgreSQL.", key: "booking.database", value: "PostgreSQL", kind: "fact", new_key: true})`.
 
 ## 5. Show the list
 
-Under one line such as "Saved to your KoalaFix memory:", list what was saved in plain words, one per line, without keys. If a save was refused or failed, say which and why in a line.
+- Under "Saved to KoalaFix:", list only new facts the server confirmed it saved as current, one per line in plain words without keys. Separately report skips, duplicates, disputes or challenges, refusals, and failures, with the reason when known. If the write outcome is unclear, say you couldn't confirm it and recheck the key before any retry. Don't count an uncertain or disputed result as a confirmed new save.
+- No confirmed new save: say so and skip the proof instructions. Do not use a "Saved" heading. If sign-in was required during a save, report what succeeded before asking them to reconnect; don't proceed to the proof invitation in that turn. Otherwise continue to step 7.
 
 ## 6. Show it from a second place
 
-One conversation cannot prove memory. Say in one line: open a new conversation, or another AI tool connected to the same KoalaFix account, and ask "What do you know about my work from KoalaFix?". It answers from what was just saved.
+Only after at least one confirmed new save, invite the user to open a new conversation or use another AI assistant connected to the same KoalaFix workspace and ask "What do you know about my work from KoalaFix?". This is a way to test retrieval, not a promise that it worked. Count it as verified only if a KoalaFix `recall` in that other conversation actually returns one of the saved facts. Then give the dashboard pointer; don't wait for the other conversation or imply you saw it.
 
 ## 7. Point to the dashboard for the rest of set-up
 
-- After the list and the second place, never before, say in one or two lines that the rest of set-up is on their KoalaFix dashboard at https://mcp.koalafix.com, where the Set-up agent walks them through it. There they can see everything that was saved and connect another AI tool; with teammates, an admin invites people, and on Premium the team connects the tools it works in. Do not promise tool connections to someone on the free plan.
-- Memory that already held things (step 3): give this pointer when `open` showed their set-up as not finished. If you cannot tell, offer it once as an option.
+- After the save outcome and any retrieval invitation, offer the KoalaFix dashboard to review the memory they have access to or continue set-up. Use the dashboard URL KoalaFix returns for this connection if available; for the standard connector it is https://mcp.koalafix.com. If no save was needed, mention the dashboard when `open` shows unfinished set-up or offer it as an option.
+- Connecting another supported AI assistant is different from connecting a workplace source. Mention invitations for workspace admins only and workplace source connections only if the workspace has the relevant Premium access. Don't promise a particular dashboard feature, role or entitlement if you can't confirm it.
 - You never do the set-up yourself: no inviting, no connecting tools, no workspace settings from the chat.
 
 ## 8. What happens from here
 
-- One line: from now on you check their KoalaFix memory before working on their projects, and save a decision as they state it, telling them what you saved.
-- If a KoalaFix tool asks for a sign-in or returns an authorization error, ask the user to sign in to KoalaFix again, as in step 2.
+- If helpful, show them what they can ask for explicitly next time: "Check KoalaFix for what we decided about the booking site" or "Save this work decision to KoalaFix". Don't promise automatic recall or saving in later chats.
