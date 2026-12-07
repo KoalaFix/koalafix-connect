@@ -27,7 +27,8 @@ claude plugin install koalafix@koalafix-connect
   `open`, `remember`, `save`, `verify`, `work`, `share`, `settle`, `docs_search` and `docs_read`. Your client shows
   which of them change something and asks you as its settings say.
 - A second skill, `start`, that connects KoalaFix, saves a few true things about your work as your first memories,
-  shows you the list and how to see them from a new conversation or another AI tool: ask Claude to "start KoalaFix".
+  shows you the list and how to see them from a new conversation or another AI tool, then points you to the dashboard
+  to finish set-up: ask Claude to "start KoalaFix".
 - A skill that tells Claude when to use them. Claude checks team memory on its own when the work or the question is
   about your team's own code, services or decisions, saves a team decision you state and tells you what it saved, and
   opens and closes a work item for a task you begin on the team's work. "How Claude uses it" below has the detail.

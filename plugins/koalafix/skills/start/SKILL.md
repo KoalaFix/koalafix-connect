@@ -23,7 +23,7 @@ Call `open`. KoalaFix is installed but not connected when you do not have its to
 
 - Call `recall` about their work in a few words ("what I work on"). Their memory is empty when `recall` finds nothing and `open` shows nothing waiting.
 - Speak to one person by default: "your memory", "your work". Use team wording ("your team's memory", "your team can read it") only when KoalaFix shows teammates: its instructions or results name other people in their workspace.
-- Memory already holds things: do not save anything new. In five lines at most, say KoalaFix is connected, give two or three things it holds and anything `open` shows waiting on them, then offer one thing to try in their own words: "Ask me what you decided about" something they are working on. Then go to step 6.
+- Memory already holds things: do not save anything new. In five lines at most, say KoalaFix is connected, give two or three things it holds and anything `open` shows waiting on them, then offer one thing to try in their own words: "Ask me what you decided about" something they are working on. Then go to step 7.
 - Memory is empty: go to step 4.
 
 ## 4. Empty: save a few true things about their work
@@ -42,8 +42,13 @@ Under one line such as "Saved to your KoalaFix memory:", list what was saved in 
 
 One conversation cannot prove memory. Say in one line: open a new conversation, or another AI tool connected to the same KoalaFix account, and ask "What do you know about my work from KoalaFix?". It answers from what was just saved.
 
-## 7. What happens from here
+## 7. Point to the dashboard for the rest of set-up
+
+- After the list and the second place, never before, say in one or two lines that the rest of set-up is on their KoalaFix dashboard at https://mcp.koalafix.com, where the Set-up agent walks them through it. There they can see everything that was saved and connect another AI tool; with teammates, an admin invites people, and on Premium the team connects the tools it works in. Do not promise tool connections to someone on the free plan.
+- Memory that already held things (step 3): give this pointer when `open` showed their set-up as not finished. If you cannot tell, offer it once as an option.
+- You never do the set-up yourself: no inviting, no connecting tools, no workspace settings from the chat.
+
+## 8. What happens from here
 
 - One line: from now on you check their KoalaFix memory before working on their projects, and save a decision as they state it, telling them what you saved.
-- Inviting teammates and connecting sources happen on the KoalaFix dashboard at https://mcp.koalafix.com. Point there when they ask, or when KoalaFix says the team is not set up. Never set up the team from the chat.
 - If a KoalaFix tool asks for a sign-in or returns an authorization error, ask the user to sign in to KoalaFix again, as in step 2.
