@@ -155,9 +155,23 @@ for (const full of files.filter((file) => /\.(json|mjs|js|md|mdc|sh|txt|toml)$|S
   }
 }
 
+// KoalaFix is a Verified developer organisation since 7 Dec 2026 (Josh), so the 8 Nov hook-free rule is gone. The
+// listed plugin may carry hooks/hooks.json, but every hook in it calls a tool on the plugin's own server (type
+// mcp_tool, server plugin:koalafix:<a server in .mcp.json>): nothing runs on the machine, as its description says.
 const listed = path.join(root, "plugins", "koalafix");
-if (fs.existsSync(path.join(listed, "hooks")) || files.some((file) => rel(file).startsWith("plugins/koalafix/") && /hooks?\.json$/.test(file))) {
-  problems.push("plugins/koalafix has hooks: the listed plugin must stay hook-free (OpenAI refuses directory plugins with hooks)");
+const listedHooksFile = path.join(listed, "hooks", "hooks.json");
+for (const file of files.filter((file) => rel(file).startsWith("plugins/koalafix/") && /hooks?\.json$/.test(file) && file !== listedHooksFile)) {
+  problems.push(`${rel(file)}: the listed plugin's hooks live in plugins/koalafix/hooks/hooks.json only`);
+}
+if (fs.existsSync(listedHooksFile)) {
+  const listedServerNames = Object.keys(JSON.parse(read(path.join(listed, ".mcp.json"))).mcpServers ?? {}).map((name) => `plugin:koalafix:${name}`);
+  for (const [event, groups] of Object.entries(JSON.parse(read(listedHooksFile)).hooks ?? {})) {
+    for (const hook of (groups ?? []).flatMap((group) => group.hooks ?? [])) {
+      if (hook.type !== "mcp_tool" || !listedServerNames.includes(hook.server)) {
+        problems.push(`plugins/koalafix/hooks/hooks.json ${event}: every hook must be type mcp_tool on the plugin's own server (${listedServerNames.join(", ")}); this one is ${hook.type} on ${hook.server ?? "no server"}`);
+      }
+    }
+  }
 }
 for (const manifest of [".claude-plugin", ".codex-plugin", ".cursor-plugin"].map((dir) => path.join(listed, dir, "plugin.json"))) {
   if (fs.existsSync(manifest) && "hooks" in JSON.parse(read(manifest))) {

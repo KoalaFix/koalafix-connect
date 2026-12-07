@@ -14,12 +14,14 @@ MCP server address and the agent instructions. The KoalaFix service itself is no
   destination.
 - Give the agent the KoalaFix session routine: a skill in Claude and Codex, an always-applied rule in
   Cursor, and a context file in Gemini CLI.
-- The `koalafix` plugin contains no scripts, no hooks, no tokens and no telemetry, and runs nothing on your machine.
-- For Claude there is one plugin, `koalafix`: the server and the skill, and nothing run on your machine. It is the
-  plugin the Claude directory lists, it works in chat, Cowork and Claude Code alike, and it has no hooks.
+- The `koalafix` plugin contains no scripts, no tokens and no telemetry, and runs nothing on your machine. Its one
+  hook (UserPromptSubmit, type `mcp_tool`) calls the plugin's own server's `recall` with the prompt; nothing runs locally.
+- For Claude there is one plugin, `koalafix`: the server, the skill and that one server-calling hook, and nothing run
+  on your machine. It is the plugin the Claude directory lists, it works in chat, Cowork and Claude Code alike; chat
+  ignores the hook except in the merged chat and Cowork experience.
 - KoalaFix is invite-only for now: open the invite link your team sent and sign up from it before you add any plugin,
   or the sign-in works and the server then turns your assistant away. No invite yet? Ask your team's admin.
-- Claude gets no hooks. In Codex and Cursor, the optional `koalafix-auto` plugin adds hooks beside `koalafix`; the
+- Claude gets no script hooks. In Codex and Cursor, the optional `koalafix-auto` plugin adds hooks beside `koalafix`; the
   `koalafix-copilot` plugin (GitHub Copilot) and the Gemini CLI extension carry their own. Those hooks run Node.js
   scripts on your machine; see [Session hooks](#session-hooks).
 - Kalibrate is the name of the engine behind KoalaFix, which is why some files and settings here say kalibrate

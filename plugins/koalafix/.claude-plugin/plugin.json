@@ -1,7 +1,7 @@
 {
   "name": "koalafix",
   "displayName": "KoalaFix",
-  "version": "0.2.12",
+  "version": "0.3.0",
   "description": "Shared team memory for the AI tools your team uses. Your assistant checks what your team already knows before working on your team's code, services or decisions, with who checked each fact and when; saves a team decision you state and tells you what it saved; keeps notes when you ask; and shows who is working on what. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Nothing runs on your machine.",
   "author": {
     "name": "KoalaFix",
