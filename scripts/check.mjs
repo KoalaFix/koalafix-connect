@@ -173,9 +173,22 @@ if (fs.existsSync(listedHooksFile)) {
     }
   }
 }
-for (const manifest of [".claude-plugin", ".codex-plugin", ".cursor-plugin"].map((dir) => path.join(listed, dir, "plugin.json"))) {
+// The Codex and Cursor plugin (plugins/koalafix-codex) stays hook-free: OpenAI's directory refuses plugins with hooks,
+// and Codex and Cursor do not run mcp_tool hooks. It is its own folder since 7 Dec 2026, so the Claude plugin's hooks
+// never ride along to them.
+const openai = path.join(root, "plugins", "koalafix-codex");
+if (fs.existsSync(path.join(openai, "hooks")) || files.some((file) => rel(file).startsWith("plugins/koalafix-codex/") && /hooks?\.json$|headersHelper/.test(rel(file)))) {
+  problems.push("plugins/koalafix-codex has hooks: the Codex and Cursor plugin stays hook-free (OpenAI refuses directory plugins with hooks)");
+}
+for (const dir of [".claude-plugin"].map((name) => path.join(openai, name)).filter((dir) => fs.existsSync(dir))) {
+  problems.push(`${rel(dir)}: the Claude plugin is plugins/koalafix only`);
+}
+for (const dir of [".codex-plugin", ".cursor-plugin", "rules"].map((name) => path.join(listed, name)).filter((dir) => fs.existsSync(dir))) {
+  problems.push(`${rel(dir)}: Codex and Cursor files live in plugins/koalafix-codex, so the Claude plugin's hooks never reach them`);
+}
+for (const manifest of [path.join(listed, ".claude-plugin", "plugin.json"), ...[".codex-plugin", ".cursor-plugin"].map((dir) => path.join(openai, dir, "plugin.json"))]) {
   if (fs.existsSync(manifest) && "hooks" in JSON.parse(read(manifest))) {
-    problems.push(`${rel(manifest)} names hooks: the listed plugin must stay hook-free`);
+    problems.push(`${rel(manifest)} names hooks: the Claude plugin's hooks come from hooks/hooks.json, and the Codex and Cursor plugin has none`);
   }
 }
 
@@ -264,10 +277,16 @@ const listedEntry = JSON.parse(read(path.join(root, ".claude-plugin", "marketpla
 if (listedClaude.displayName !== LISTED_DISPLAY_NAME || listedEntry?.displayName !== LISTED_DISPLAY_NAME) {
   problems.push(`the koalafix plugin's displayName must be "${LISTED_DISPLAY_NAME}" in plugins/koalafix/.claude-plugin/plugin.json and in its .claude-plugin/marketplace.json entry: the name Claude shows, and the connector listing's name`);
 }
-for (const other of [".codex-plugin", ".cursor-plugin"].map((dir) => path.join(listed, dir, "plugin.json"))) {
-  if (JSON.parse(read(other)).version !== listedClaude.version) {
-    problems.push(`${rel(other)} is not at ${listedClaude.version}, the version in the Claude manifest: the koalafix plugin has one version`);
-  }
+// Codex and Cursor share one folder and one version, apart from the Claude plugin's since the split of 7 Dec 2026.
+const [codexManifest, cursorManifest] = [".codex-plugin", ".cursor-plugin"].map((dir) => path.join(openai, dir, "plugin.json"));
+const codexVersion = JSON.parse(read(codexManifest)).version;
+if (JSON.parse(read(cursorManifest)).version !== codexVersion) {
+  problems.push(`${rel(cursorManifest)} is not at ${codexVersion}, the version in ${rel(codexManifest)}: the Codex and Cursor plugin has one version`);
+}
+const agentsListed = JSON.parse(read(path.join(root, ".agents", "plugins", "marketplace.json"))).plugins.find((entry) => entry.name === "koalafix");
+const cursorListed = JSON.parse(read(path.join(root, ".cursor-plugin", "marketplace.json"))).plugins.find((entry) => entry.name === "koalafix");
+if (agentsListed?.source?.path !== "./plugins/koalafix-codex" || String(cursorListed?.source ?? "").replace(/^\.\//, "") !== "plugins/koalafix-codex") {
+  problems.push("the Codex (.agents/plugins/marketplace.json) and Cursor (.cursor-plugin/marketplace.json) marketplaces must point koalafix at plugins/koalafix-codex, the hook-free folder");
 }
 
 // From an organisation that is not Verified, the Claude directory takes only Markdown, text, JSON, YAML and PNG, JPEG,

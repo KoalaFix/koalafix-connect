@@ -9,7 +9,7 @@
   "plugins": [
     {
       "name": "koalafix",
-      "source": "plugins/koalafix",
+      "source": "plugins/koalafix-codex",
       "description": "Shared team memory and work items for Cursor and the other AI tools your team uses."
     },
     {
