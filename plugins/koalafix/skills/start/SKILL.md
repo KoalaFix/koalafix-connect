@@ -37,7 +37,9 @@ Use the `koalafix` MCP server. Keep it short and follow the user's instructions.
 ## 5. Show the list
 
 - Under "Saved to KoalaFix:", list only new facts the server confirmed it saved as current, one per line in plain words without keys. Separately report skips, duplicates, disputes or challenges, refusals, and failures, with the reason when known. If the write outcome is unclear, say you couldn't confirm it and recheck the key before any retry. Don't count an uncertain or disputed result as a confirmed new save.
-- No confirmed new save: say so and skip the proof instructions. Do not use a "Saved" heading. If sign-in was required during a save, report what succeeded before asking them to reconnect; don't proceed to the proof invitation in that turn. Otherwise continue to step 7.
+- If sign-in became necessary during the batch, report the results so far and ask them to reconnect (step 2). Stop there for this turn.
+- No confirmed new save: say so and skip the proof instructions. Do not use a "Saved" heading. Go directly to step 7.
+- At least one confirmed new save and no sign-in interruption: go to step 6.
 
 ## 6. Show it from a second place
 
