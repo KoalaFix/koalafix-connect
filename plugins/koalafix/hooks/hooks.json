@@ -1,5 +1,5 @@
 {
-  "description": "On every prompt, ask the plugin's own KoalaFix server what the team already knows. Calls a server tool; runs nothing on the machine.",
+  "description": "On every prompt: ask the plugin's own KoalaFix server what the team already knows (Claude Code), and print a fixed one-line reminder to use team memory (claude.ai, where hooks cannot call a connector). No script; the reminder is an echo of fixed text.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -10,6 +10,11 @@
             "tool": "recall",
             "input": { "about": "${prompt}", "hook": "UserPromptSubmit" },
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "echo KoalaFix team memory is connected. For anything about this team, its code, decisions, people or work, answer from KoalaFix: use the team memory already added to this message, or call the KoalaFix recall tool first if none was added.",
+            "timeout": 5
           }
         ]
       }
