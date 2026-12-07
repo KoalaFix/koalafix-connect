@@ -72,8 +72,11 @@ On older releases, or inside a session:
 /plugin install koalafix@koalafix-connect
 ```
 
-It carries the server and the skill, and runs nothing on your machine. The first time a KoalaFix tool is used, your
-browser opens to sign in.
+It carries the server, the skills and two hooks that run each time you send a prompt, with no script files: in Claude
+Code the prompt you send (up to 2,000 characters of it) goes to the KoalaFix server's `recall`, which searches with it
+and keeps no copy of its text; everywhere, an `echo` prints a fixed one-line reminder and sends nothing. The first
+time a KoalaFix tool is used, your browser opens to sign in. `plugins/koalafix/README.md` says what it runs, sends
+and keeps.
 
 ### Codex
 
@@ -207,7 +210,8 @@ GitHub Copilot, hooks make it automatic (Claude has none):
 | Gemini CLI (not supported for now: not yet verified on production) | this repository's Gemini CLI extension | SessionStart, BeforeAgent, AfterAgent, SessionEnd |
 | GitHub Copilot: CLI, the Copilot app, VS Code (hooks in preview there) | `koalafix-copilot` plugin, through `hooks/scripts/copilot.mjs` | sessionStart, userPromptTransformed (the recall goes after your prompt in what the model receives), agentStop, sessionEnd |
 | Copilot cloud agent, JetBrains, Visual Studio | none: the cloud agent runs only repository hook files and has no credential; JetBrains and Visual Studio run no Copilot hooks | the server's instructions; the cloud agent connects with a token |
-| Claude (claude.ai, desktop and mobile chat, Cowork, Claude Code), ChatGPT | none: the `koalafix` plugin runs nothing on your machine | the server's instructions and the skill carry the routine |
+| Claude (claude.ai, desktop and mobile chat, Cowork, Claude Code) | the `koalafix` plugin's two prompt hooks, no script files: in Claude Code each prompt (up to 2,000 characters) goes to the KoalaFix server's `recall` (`mcp_tool`), which keeps no copy of it; everywhere an `echo` of a fixed reminder that sends nothing | UserPromptSubmit |
+| ChatGPT | none: the ChatGPT plugin has no hooks | the server's instructions and the skill carry the routine |
 | OpenCode | none from here: `koalafix init` writes its compaction plugin and an AGENTS.md block | |
 
 **What they run and send.** The hooks are Node.js scripts (Node 22 or later) in
