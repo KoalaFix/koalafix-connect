@@ -72,11 +72,8 @@ On older releases, or inside a session:
 /plugin install koalafix@koalafix-connect
 ```
 
-It carries the server, the skills and two hooks that run each time you send a prompt, with no script files: in Claude
-Code the prompt you send (up to 2,000 characters of it) goes to the KoalaFix server's `recall`, which searches with it
-and keeps no copy of its text; everywhere, an `echo` prints a fixed one-line reminder and sends nothing. The first
-time a KoalaFix tool is used, your browser opens to sign in. `plugins/koalafix/README.md` says what it runs, sends
-and keeps.
+It carries the server and the skills, and runs nothing on your machine. The first time a KoalaFix tool is used, your
+browser opens to sign in.
 
 ### Codex
 
@@ -210,7 +207,7 @@ GitHub Copilot, hooks make it automatic (Claude has none):
 | Gemini CLI (not supported for now: not yet verified on production) | this repository's Gemini CLI extension | SessionStart, BeforeAgent, AfterAgent, SessionEnd |
 | GitHub Copilot: CLI, the Copilot app, VS Code (hooks in preview there) | `koalafix-copilot` plugin, through `hooks/scripts/copilot.mjs` | sessionStart, userPromptTransformed (the recall goes after your prompt in what the model receives), agentStop, sessionEnd |
 | Copilot cloud agent, JetBrains, Visual Studio | none: the cloud agent runs only repository hook files and has no credential; JetBrains and Visual Studio run no Copilot hooks | the server's instructions; the cloud agent connects with a token |
-| Claude (claude.ai, desktop and mobile chat, Cowork, Claude Code) | the `koalafix` plugin's two prompt hooks, no script files: in Claude Code each prompt (up to 2,000 characters) goes to the KoalaFix server's `recall` (`mcp_tool`), which keeps no copy of it; everywhere an `echo` of a fixed reminder that sends nothing | UserPromptSubmit |
+| Claude (claude.ai, desktop and mobile chat, Cowork, Claude Code) | none: the `koalafix` plugin runs nothing on your machine | the server's instructions and the skills carry the routine |
 | ChatGPT | none: the ChatGPT plugin has no hooks | the server's instructions and the skill carry the routine |
 | OpenCode | none from here: `koalafix init` writes its compaction plugin and an AGENTS.md block | |
 
@@ -284,7 +281,7 @@ KoalaFix service. See [LICENSE](LICENSE).
 | `.claude-plugin/marketplace.json` | Claude Code marketplace |
 | `.agents/plugins/marketplace.json` | Codex marketplace |
 | `.cursor-plugin/marketplace.json` | Cursor marketplace |
-| `plugins/koalafix/` | The one Claude plugin: its manifest, `.mcp.json`, skills, icons and two hooks (`hooks/hooks.json`: an `mcp_tool` recall and a fixed-text `echo` reminder) |
+| `plugins/koalafix/` | The one Claude plugin: its manifest, `.mcp.json`, skills and icons. No hooks since 0.3.5 (7 Dec 2026): the directory refused 0.3.3 and 0.3.4, which had a prompt hook |
 | `plugins/koalafix-codex/` | The Codex and Cursor plugin, also named `koalafix`: their manifests, the Cursor rule, and copies of the Claude plugin's `.mcp.json`, skills, icons and licence (`scripts/copies.mjs`). No hooks, so OpenAI's directory can list it. Split from `plugins/koalafix` on 7 Dec 2026 |
 | `plugins/koalafix-auto/` | The session hooks for Codex and Cursor: one hook file per client and the shared scripts the Copilot plugin and the Gemini CLI extension (not yet verified on production) use too. Not a Claude plugin: Claude has no script hooks |
 | `hooks/hooks.json` | The Gemini CLI extension's session hooks (they run the scripts in `plugins/koalafix-auto/`); not yet verified on production |

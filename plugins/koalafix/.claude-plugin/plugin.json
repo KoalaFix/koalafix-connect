@@ -1,8 +1,8 @@
 {
   "name": "koalafix",
   "displayName": "KoalaFix",
-  "version": "0.3.4",
-  "description": "Shared team memory for the AI tools your team uses. Your assistant checks what your team already knows before working on your team's code, services or decisions, with who checked each fact and when; saves a team decision you state; and shows who is working on what. One remote server, https://mcp.koalafix.com/mcp: choose Connect on its Connectors tab and sign in once. In Claude Code a hook sends each prompt you type to that server, which keeps no copy; a second hook echoes a fixed reminder.",
+  "version": "0.3.5",
+  "description": "Shared team memory for the AI tools your team uses. Your assistant checks what your team already knows before working on your team's code, services or decisions, with who checked each fact and when; saves a team decision you state and tells you what it saved; keeps notes when you ask; and shows who is working on what. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Nothing runs on your machine.",
   "author": {
     "name": "KoalaFix",
     "url": "https://koalafix.com"
