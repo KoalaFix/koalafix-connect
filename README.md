@@ -9,8 +9,8 @@ already holds them. There is nothing to install beyond the AI tools your team al
 KoalaFix is for small teams of 2 to 10 people where everyone runs AI coding agents daily. It is free for up to 10
 people, and Premium is US$15 a seat a month.
 
-KoalaFix is opening soon. Website: https://www.koalafix.com. Docs: https://www.koalafix.com/docs. Join the
-waitlist: https://www.koalafix.com/waitlist. Made by KoalaFix Pty Ltd in Melbourne.
+Sign-up is open: start free at https://mcp.koalafix.com/#/sign-up?ref=github-readme. Website:
+https://www.koalafix.com. Docs: https://www.koalafix.com/docs. Made by KoalaFix Pty Ltd in Melbourne.
 
 This repository holds the files that connect your AI client to KoalaFix: plugin and extension manifests, the
 MCP server address and the agent instructions. The KoalaFix service itself is not in this repository.
@@ -23,8 +23,8 @@ For Claude Code (2.1.292 or later), from a shell:
 claude plugin install koalafix --marketplace KoalaFix/koalafix-connect
 ```
 
-KoalaFix is invite-only while the waitlist is open, so sign up from your team's invite link first. Every other
-client, and older Claude Code releases, are under [Install](#install).
+Sign up first, free, at https://mcp.koalafix.com/#/sign-up?ref=github-readme, or from your team's invite link. Every
+other client, and older Claude Code releases, are under [Install](#install).
 
 ## What these files do
 
@@ -35,8 +35,8 @@ client, and older Claude Code releases, are under [Install](#install).
 - The `koalafix` plugin contains no scripts, no hooks, no tokens and no telemetry, and runs nothing on your machine.
 - For Claude there is one plugin, `koalafix`: the server and the skill, and nothing run on your machine. It is the
   plugin the Claude directory lists, it works in chat, Cowork and Claude Code alike, and it has no hooks.
-- KoalaFix is invite-only for now: open the invite link your team sent and sign up from it before you add any plugin,
-  or the sign-in works and the server then turns your assistant away. No invite yet? Ask your team's admin.
+- Anyone can sign up. To join a team that already uses KoalaFix, open the invite link your team sent and sign up from
+  it, so you land in their workspace and not a new one of your own.
 - Claude gets no hooks. In Codex and Cursor, the optional `koalafix-auto` plugin adds hooks beside `koalafix`; the
   `koalafix-copilot` plugin (GitHub Copilot) carries its own. Those hooks run Node.js
   scripts on your machine; see [Session hooks](#session-hooks).
