@@ -1,6 +1,7 @@
 # KoalaFix
 
-KoalaFix is shared team memory and work items for teams that build with AI tools. Ask what your team already knows
+KoalaFix is shared memory for your team's AI agents: the notes, decisions and facts they save and recall, and work
+items, for teams that build with AI tools. Ask what your team already knows
 and get each fact with who checked it and when, keep notes, have the team decisions you state saved for the team, and
 see who is working on what, so the next session and the rest of the team can pick up where you left off.
 

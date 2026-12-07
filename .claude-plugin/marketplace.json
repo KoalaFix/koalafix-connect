@@ -10,11 +10,14 @@
       "name": "koalafix",
       "displayName": "KoalaFix",
       "source": "./plugins/koalafix",
-      "description": "KoalaFix's tools and skill: shared team memory, with who checked each fact and when, and work items. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. No scripts, no helper program. In Claude Code a hook sends each prompt you type to the KoalaFix server to recall team memory; another prints a fixed one-line reminder to use team memory.",
-      "category": "development",
+      "description": "KoalaFix's tools and skills: shared memory for your team's AI agents. Claude and your other AI tools save and recall notes, decisions and facts, with who checked each one and when, and work items. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Nothing runs on your machine: no scripts, no hooks, no helper program.",
+      "category": "memory",
       "tags": [
         "memory",
-        "team",
+        "team-memory",
+        "notes",
+        "ai-agents",
+        "knowledge-base",
         "work-items"
       ]
     }
