@@ -33,21 +33,10 @@ claude plugin install koalafix@koalafix-connect
 
 ## What it runs, sends and keeps
 
-- It has two hooks, and both run each time you send a prompt. It has no script files and starts no background
-  process.
-  - In Claude Code, the text of the prompt you send (up to 2,000 characters of it) goes to the KoalaFix server's
-    `recall`, which answers with what your team already knows. So every prompt you type in Claude Code reaches the
-    KoalaFix server, not only what Claude chooses to send. The server searches with that text and keeps no copy of
-    it: unlike a question Claude asks `recall` itself, it is not added to the 30-day log of `recall` questions. As
-    with every `recall`, the server records which facts and notes you were shown, for 90 days.
-    claude.ai and Cowork do not make this call (December 2026).
-  - Everywhere, a `command` hook runs `echo` on your computer to print a fixed one-line reminder to use KoalaFix
-    team memory. It reads nothing and sends nothing.
+- It runs nothing on your machine: no scripts, no hooks, no background process.
 - It talks to one address, the KoalaFix server above. Before you sign in, Claude can only read the server's list of
-  tools, and the server keeps nothing from it; every tool call, the prompt hook's included, is refused until you
-  sign in.
-- Apart from your prompts in Claude Code (above), what Claude sends is what it puts into a KoalaFix tool: a question in
-  a few words about the team work in hand, a
+  tools, and the server keeps nothing from it; every tool call is refused until you sign in.
+- What Claude sends is what it puts into a KoalaFix tool: a question in a few words about the team work in hand, a
   team decision, rule or fact you stated, a note you asked it to keep, the name of a task you began on the team's work,
   or the id of a record. Claude chooses that text, so it may include something you said. KoalaFix does not receive
   Claude's replies, your files or the rest of the conversation.
@@ -70,8 +59,7 @@ You need a KoalaFix account to sign in. A team admin invites you by email, or as
 ## How Claude uses it
 
 - Before Claude works on your team's own code, services or decisions, or answers a question about them, it checks team
-  memory on its own with `recall`: the task or question in a few words, never the conversation (in Claude Code the
-  prompt hook above has already sent your prompt). You get the verdict
+  memory on its own with `recall`: the task or question in a few words, never the conversation. You get the verdict
   first (clear, stale, conflict or unknown). A general question that is not about your team gets no call.
 - A team decision, rule or durable fact you state or agree to: Claude saves it for the team with `remember` and tells
   you in the same reply exactly what it saved. Your teammates and their assistants can read it. It saves the decision,
