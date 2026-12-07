@@ -1,11 +1,11 @@
 ---
 name: start
-description: Connects KoalaFix and shows what it does, in about a minute. Use when the user has just added or installed KoalaFix, asks how to start, set up, connect or sign in to KoalaFix, asks whether KoalaFix is working, or asks what KoalaFix can do.
+description: Connects KoalaFix and takes a new user to their first saved memory, in a few minutes. Use when the user has just added or installed KoalaFix, asks to get started with KoalaFix or how to start, set up, connect or sign in to it, says "Save what you know about my work to KoalaFix, then show me what you saved", asks whether KoalaFix is working or what it can do, or when KoalaFix shows their memory has nothing saved yet. Not for everyday work once their memory holds something.
 ---
 
 # Start with KoalaFix
 
-KoalaFix is a team's shared memory, reached through the `koalafix` MCP server. This skill takes a new user from installed to a first result. Keep it short: they want it working, not a tour. The user's own instructions come first.
+KoalaFix is the memory the user's AI tools share, and their team's when they have one, reached through the `koalafix` MCP server. This skill takes a new user from installed to a first saved memory they can see come back somewhere else. Keep it short: they want it working, not a tour. The user's own instructions come first.
 
 ## 1. See whether KoalaFix is connected
 
@@ -19,9 +19,31 @@ Call `open`. KoalaFix is installed but not connected when you do not have its to
 - Ask them to tell you when it is done, and stop there. Do not describe results you cannot get, and never say you checked or saved anything.
 - If the sign-in ends on a page that says KoalaFix is not open to them yet, that is KoalaFix's answer and not a fault on their side. Say so and stop.
 
-## 3. Connected: show it working
+## 3. Connected: see what is there
 
-- Tell the user, in five lines at most: that KoalaFix is connected; what `open` returned in step 1 (what is waiting on them and their team), or that nothing is recorded yet; and what happens from now on without their asking: you check team memory before working on their team's code, services or decisions, you save a team decision they state and tell them what you saved, and you show who is working on what.
-- Offer one thing to try, in their own words. For a team with nothing saved yet: "Tell me one decision your team made this week and I will save it for the team." For a team with memory: "Ask me what your team has decided about" something they are working on.
+- Call `recall` about their work in a few words ("what I work on"). Their memory is empty when `recall` finds nothing and `open` shows nothing waiting.
+- Speak to one person by default: "your memory", "your work". Use team wording ("your team's memory", "your team can read it") only when KoalaFix shows teammates: its instructions or results name other people in their workspace.
+- Memory already holds things: do not save anything new. In five lines at most, say KoalaFix is connected, give two or three things it holds and anything `open` shows waiting on them, then offer one thing to try in their own words: "Ask me what you decided about" something they are working on. Then go to step 6.
+- Memory is empty: go to step 4.
+
+## 4. Empty: save a few true things about their work
+
+- Offer, in one line, to save what you already know about their work from this conversation and your own memory of them. If they said the sentence from the connect screen, or asked to get started, that is their yes.
+- Choose up to five short facts or decisions about their work: what they are building, the tools and stack they use, how they like work done, a decision they have made. Only what they told you or what is plainly true, never a guess. With teammates, only what is about the team's work.
+- Nothing private or sensitive (health, money, family, other people's details) unless they say to. Never a password, key or token, also inside a connection string or URL.
+- Save each one with its own `remember` call, under a key such as `stack.database`, with the fact as its value. Say each one in a line as you save it.
+- You know nothing about their work yet: ask one question ("What are you working on, and what do you use to build it?") and save from their answer.
+
+## 5. Show the list
+
+Under one line such as "Saved to your KoalaFix memory:", list what was saved in plain words, one per line, without keys. If a save was refused or failed, say which and why in a line.
+
+## 6. Show it from a second place
+
+One conversation cannot prove memory. Say in one line: open a new conversation, or another AI tool connected to the same KoalaFix account, and ask "What do you know about my work from KoalaFix?". It answers from what was just saved.
+
+## 7. What happens from here
+
+- One line: from now on you check their KoalaFix memory before working on their projects, and save a decision as they state it, telling them what you saved.
 - Inviting teammates and connecting sources happen on the KoalaFix dashboard at https://mcp.koalafix.com. Point there when they ask, or when KoalaFix says the team is not set up. Never set up the team from the chat.
 - If a KoalaFix tool asks for a sign-in or returns an authorization error, ask the user to sign in to KoalaFix again, as in step 2.
