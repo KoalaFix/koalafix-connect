@@ -31,6 +31,15 @@ export const COPIED_FILES = {
   "plugins/koalafix-codex/.mcp.json": "plugins/koalafix/.mcp.json",
 };
 
+/**
+ * A copied text file as its copy holds it: the original without its Claude-only passages, the lines from
+ * `<!-- claude-plugin-only -->` to `<!-- /claude-plugin-only -->`. The Claude skill says what the Claude plugin's
+ * prompt hook sends; the Codex, Cursor and Copilot plugins have no such hook, so their copies leave it out.
+ */
+export function copyText(text) {
+  return text.replace(/^<!-- claude-plugin-only -->\r?\n[\s\S]*?^<!-- \/claude-plugin-only -->\r?\n/gm, "");
+}
+
 /** The files of a scripts folder that come from kalibrate (run.sh is this repository's own, for Codex only). */
 export function scriptFiles(dir) {
   return fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith(".mjs") || name === "SOURCE" || name === "LICENSE-Apache-2.0.txt").sort() : [];
@@ -61,7 +70,11 @@ export function writeCopies(root) {
   }
   for (const [copy, original] of Object.entries(COPIED_FILES)) {
     fs.mkdirSync(path.dirname(path.join(root, copy)), { recursive: true });
-    fs.copyFileSync(path.join(root, original), path.join(root, copy));
+    if (original.endsWith(".md")) {
+      fs.writeFileSync(path.join(root, copy), copyText(fs.readFileSync(path.join(root, original), "utf8")));
+    } else {
+      fs.copyFileSync(path.join(root, original), path.join(root, copy));
+    }
   }
 }
 
@@ -92,7 +105,7 @@ export function copyProblems(root) {
   for (const [copy, original] of Object.entries(COPIED_FILES)) {
     if (!fs.existsSync(path.join(root, copy))) {
       problems.push(`${copy} is missing (run: node scripts/copies.mjs)`);
-    } else if (copy.endsWith(".png") ? !fs.readFileSync(path.join(root, copy)).equals(fs.readFileSync(path.join(root, original))) : read(copy) !== read(original)) {
+    } else if (copy.endsWith(".png") ? !fs.readFileSync(path.join(root, copy)).equals(fs.readFileSync(path.join(root, original))) : read(copy) !== (original.endsWith(".md") ? copyText(read(original)) : read(original))) {
       problems.push(`${copy} differs from ${original}; never edit a copy (run: node scripts/copies.mjs)`);
     }
   }
