@@ -27,7 +27,9 @@ claude plugin install koalafix@koalafix-connect
 - One remote MCP server, `koalafix`, at `https://mcp.koalafix.com/mcp` (streamable HTTP), with ten tools: `recall`,
   `open`, `remember`, `save`, `verify`, `work`, `share`, `settle`, `docs_search` and `docs_read`. Your client shows
   which of them change something and asks you as its settings say.
-- A second skill, `start`, that connects KoalaFix and shows it working: ask Claude to "start KoalaFix".
+- A second skill, `start`, that helps you connect KoalaFix, see matching work memories or save a few work facts you
+  ask it to save. If KoalaFix confirms a new save, it shows what was saved and how to check for it in a new chat.
+  Ask Claude to "start KoalaFix".
 - A skill that tells Claude when to use them. Claude checks team memory on its own when the work or the question is
   about your team's own code, services or decisions, saves a team decision you state and tells you what it saved, and
   opens and closes a work item for a task you begin on the team's work. "How Claude uses it" below has the detail.
