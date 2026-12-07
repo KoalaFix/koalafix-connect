@@ -1,0 +1,18 @@
+{
+  "description": "On every prompt, ask the plugin's own KoalaFix server what the team already knows. Calls a server tool; runs nothing on the machine.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:koalafix:koalafix",
+            "tool": "recall",
+            "input": { "about": "${prompt}", "hook": "UserPromptSubmit" },
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

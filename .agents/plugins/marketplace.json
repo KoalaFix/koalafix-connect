@@ -8,7 +8,7 @@
       "name": "koalafix",
       "source": {
         "source": "local",
-        "path": "./plugins/koalafix"
+        "path": "./plugins/koalafix-codex"
       },
       "policy": {
         "installation": "AVAILABLE",

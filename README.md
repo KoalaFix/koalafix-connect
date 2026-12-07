@@ -32,12 +32,15 @@ other client, and older Claude Code releases, are under [Install](#install).
   destination.
 - Give the agent the KoalaFix session routine: a skill in Claude and Codex, and an always-applied rule in
   Cursor.
-- The `koalafix` plugin contains no scripts, no hooks, no tokens and no telemetry, and runs nothing on your machine.
-- For Claude there is one plugin, `koalafix`: the server and the skill, and nothing run on your machine. It is the
-  plugin the Claude directory lists, it works in chat, Cowork and Claude Code alike, and it has no hooks.
+- The `koalafix` plugins contain no scripts, no tokens and no telemetry, and run nothing on your machine. The Claude
+  one has one hook (UserPromptSubmit, type `mcp_tool`) that calls the plugin's own server's `recall` with the prompt;
+  the Codex and Cursor one (`plugins/koalafix-codex`) has no hooks.
+- For Claude there is one plugin, `koalafix`: the server, the skill and that one server-calling hook, and nothing run
+  on your machine. It is the plugin the Claude directory lists, it works in chat, Cowork and Claude Code alike; chat
+  ignores the hook except in the merged chat and Cowork experience.
 - Anyone can sign up. To join a team that already uses KoalaFix, open the invite link your team sent and sign up from
   it, so you land in their workspace and not a new one of your own.
-- Claude gets no hooks. In Codex and Cursor, the optional `koalafix-auto` plugin adds hooks beside `koalafix`; the
+- Claude gets no script hooks. In Codex and Cursor, the optional `koalafix-auto` plugin adds hooks beside `koalafix`; the
   `koalafix-copilot` plugin (GitHub Copilot) carries its own. Those hooks run Node.js
   scripts on your machine; see [Session hooks](#session-hooks).
 - Kalibrate is the name of the engine behind KoalaFix, which is why some files and settings here say kalibrate
@@ -91,7 +94,7 @@ repository as a team marketplace under Dashboard, Plugins & MCPs. Add `koalafix-
 the session hooks.
 
 Until the Marketplace listing is live, if you are not on Teams or Enterprise, the Add to Cursor button gives you the
-MCP server only: no rule and no hooks. To get the rule, copy `plugins/koalafix/rules/koalafix.md` from this
+MCP server only: no rule and no hooks. To get the rule, copy `plugins/koalafix-codex/rules/koalafix.md` from this
 repository into your project's `.cursor/rules/koalafix.mdc` (Cursor reads only `.mdc` files there; the plugin's own
 rules folder takes `.md`, which is what the Claude directory accepts).
 
@@ -277,13 +280,14 @@ KoalaFix service. See [LICENSE](LICENSE).
 | `.claude-plugin/marketplace.json` | Claude Code marketplace |
 | `.agents/plugins/marketplace.json` | Codex marketplace |
 | `.cursor-plugin/marketplace.json` | Cursor marketplace |
-| `plugins/koalafix/` | The one Claude plugin, which Codex and Cursor list too: Claude, Codex and Cursor manifests, `.mcp.json`, skill, Cursor rule, icons. No hooks, so directories that refuse hooks can list it |
-| `plugins/koalafix-auto/` | The session hooks for Codex and Cursor: one hook file per client and the shared scripts the Copilot plugin and the Gemini CLI extension (not yet verified on production) use too. Not a Claude plugin: Claude has no hooks |
+| `plugins/koalafix/` | The one Claude plugin: its manifest, `.mcp.json`, skills, icons and one server-calling hook (`hooks/hooks.json`, type `mcp_tool`) |
+| `plugins/koalafix-codex/` | The Codex and Cursor plugin, also named `koalafix`: their manifests, the Cursor rule, and copies of the Claude plugin's `.mcp.json`, skills, icons and licence (`scripts/copies.mjs`). No hooks, so OpenAI's directory can list it. Split from `plugins/koalafix` on 7 Dec 2026 |
+| `plugins/koalafix-auto/` | The session hooks for Codex and Cursor: one hook file per client and the shared scripts the Copilot plugin and the Gemini CLI extension (not yet verified on production) use too. Not a Claude plugin: Claude has no script hooks |
 | `hooks/hooks.json` | The Gemini CLI extension's session hooks (they run the scripts in `plugins/koalafix-auto/`); not yet verified on production |
 | `.antigravity-plugin/plugin.json`, `mcp_config.json`, `hooks.json`, `hooks/antigravity.mjs` | The Antigravity CLI plugin (the repository root): its manifest, the server by `serverUrl`, the session hooks and the adapter that runs the scripts in `plugins/koalafix-auto/` |
 | `.github/plugin/marketplace.json` | GitHub Copilot marketplace (Copilot reads it before `.claude-plugin/`) |
 | `plugins/koalafix-copilot/` | The GitHub Copilot plugin (Agent Plugins 1.0): `plugin.json`, `mcp.json`, the skill, `com.github.copilot/hooks/hooks.json`, and an exact copy of the hook scripts, whose `hooks/scripts/copilot.mjs` is the Copilot adapter |
-| `scripts/sync-hooks.mjs`, `scripts/hook-configs.mjs`, `scripts/copies.mjs` | Copy the hook scripts from KoalaFix's source, write the five hook files from one table, and keep the Copilot plugin's copies (scripts, skill, licence) identical to their originals |
+| `scripts/sync-hooks.mjs`, `scripts/hook-configs.mjs`, `scripts/copies.mjs` | Copy the hook scripts from KoalaFix's source, write the five hook files from one table, and keep the Copilot and Codex plugins' copies (scripts, skills, icons, licence) identical to their originals |
 | `tests/` | `node --test tests/copilot.test.mjs` and `tests/antigravity.test.mjs`: the Copilot and Antigravity adapters |
 | `scripts/check.mjs` | The checks before a change ships: hook files in step, scripts unchanged since copied, no secrets, listed plugin hook-free |
 | `gemini-extension.json`, `GEMINI.md` | Gemini CLI extension, not yet verified on production, so KoalaFix does not support Gemini CLI for now. Both must stay at the repository root: the Gemini CLI extensions gallery only indexes a root `gemini-extension.json` (plus the GitHub topic `gemini-cli-extension`). |

@@ -6,6 +6,9 @@
 // plugins and this plugin all use) or the koalafix plugin's skill: scripts/sync-hooks.mjs writes the copies, and
 // scripts/check.mjs fails when one differs from its original (line endings aside), or when the plugin holds a file
 // that is not on the list below. Never edit a copy.
+// The Codex and Cursor plugin, plugins/koalafix-codex, also carries copies: it was split from the Claude plugin on
+// 7 Dec 2026 so the Claude plugin can carry hooks while the OpenAI side stays hook-free, and it shares the Claude
+// plugin's skills, icons, licence and server entry.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -20,6 +23,12 @@ export const COPILOT_SCRIPTS = "plugins/koalafix-copilot/hooks/scripts";
 export const COPIED_FILES = {
   "plugins/koalafix-copilot/skills/koalafix/SKILL.md": "plugins/koalafix/skills/koalafix/SKILL.md",
   "plugins/koalafix-copilot/LICENSE": "plugins/koalafix-auto/LICENSE",
+  "plugins/koalafix-codex/skills/koalafix/SKILL.md": "plugins/koalafix/skills/koalafix/SKILL.md",
+  "plugins/koalafix-codex/skills/start/SKILL.md": "plugins/koalafix/skills/start/SKILL.md",
+  "plugins/koalafix-codex/assets/koalafix-512.png": "plugins/koalafix/assets/koalafix-512.png",
+  "plugins/koalafix-codex/assets/koalafix-64.png": "plugins/koalafix/assets/koalafix-64.png",
+  "plugins/koalafix-codex/LICENSE": "plugins/koalafix/LICENSE",
+  "plugins/koalafix-codex/.mcp.json": "plugins/koalafix/.mcp.json",
 };
 
 /** The files of a scripts folder that come from kalibrate (run.sh is this repository's own, for Codex only). */
@@ -83,7 +92,7 @@ export function copyProblems(root) {
   for (const [copy, original] of Object.entries(COPIED_FILES)) {
     if (!fs.existsSync(path.join(root, copy))) {
       problems.push(`${copy} is missing (run: node scripts/copies.mjs)`);
-    } else if (read(copy) !== read(original)) {
+    } else if (copy.endsWith(".png") ? !fs.readFileSync(path.join(root, copy)).equals(fs.readFileSync(path.join(root, original))) : read(copy) !== read(original)) {
       problems.push(`${copy} differs from ${original}; never edit a copy (run: node scripts/copies.mjs)`);
     }
   }
