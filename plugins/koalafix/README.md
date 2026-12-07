@@ -33,14 +33,19 @@ claude plugin install koalafix@koalafix-connect
 
 ## What it runs, sends and keeps
 
-- It ships no scripts and no background process. It has two hooks, and both run each time you send a prompt:
+- It has two hooks, and both run each time you send a prompt. It has no script files and starts no background
+  process.
   - In Claude Code, the text of the prompt you send (up to 2,000 characters of it) goes to the KoalaFix server's
     `recall`, which answers with what your team already knows. So every prompt you type in Claude Code reaches the
-    KoalaFix server, not only what Claude chooses to send. The server does not keep that text in its search log.
+    KoalaFix server, not only what Claude chooses to send. The server searches with that text and keeps no copy of
+    it: unlike a question Claude asks `recall` itself, it is not added to the 30-day log of `recall` questions. As
+    with every `recall`, the server records which facts and notes you were shown, for 90 days.
     claude.ai and Cowork do not make this call (December 2026).
-  - Everywhere, a fixed one-line reminder to use KoalaFix team memory: an `echo` of text in this plugin. It reads
-    nothing and sends nothing.
-- It talks to one address, the KoalaFix server above, and only after you sign in.
+  - Everywhere, a `command` hook runs `echo` on your computer to print a fixed one-line reminder to use KoalaFix
+    team memory. It reads nothing and sends nothing.
+- It talks to one address, the KoalaFix server above. Before you sign in, Claude can only read the server's list of
+  tools, and the server keeps nothing from it; every tool call, the prompt hook's included, is refused until you
+  sign in.
 - Apart from your prompts in Claude Code (above), what Claude sends is what it puts into a KoalaFix tool: a question in
   a few words about the team work in hand, a
   team decision, rule or fact you stated, a note you asked it to keep, the name of a task you began on the team's work,

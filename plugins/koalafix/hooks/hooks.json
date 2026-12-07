@@ -1,5 +1,5 @@
 {
-  "description": "On every prompt: ask the plugin's own KoalaFix server what the team already knows (Claude Code), and print a fixed one-line reminder to use team memory (claude.ai, where hooks cannot call a connector). No script; the reminder is an echo of fixed text.",
+  "description": "On every prompt: ask the plugin's own KoalaFix server what the team already knows (Claude Code), and print a fixed one-line reminder to use team memory (claude.ai, where hooks cannot call a connector). No script file: the reminder is an echo command of fixed text, which runs on the user's computer, reads nothing and sends nothing.",
   "hooks": {
     "UserPromptSubmit": [
       {
