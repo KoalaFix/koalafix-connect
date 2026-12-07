@@ -156,8 +156,12 @@ for (const full of files.filter((file) => /\.(json|mjs|js|md|mdc|sh|txt|toml)$|S
 }
 
 // KoalaFix is a Verified developer organisation since 7 Dec 2026 (Josh), so the 8 Nov hook-free rule is gone. The
-// listed plugin may carry hooks/hooks.json, but every hook in it calls a tool on the plugin's own server (type
-// mcp_tool, server plugin:koalafix:<a server in .mcp.json>): nothing runs on the machine, as its description says.
+// listed plugin may carry hooks/hooks.json, and every hook in it is one of two kinds, so no script ships:
+// - mcp_tool on the plugin's own server (plugin:koalafix:<a server in .mcp.json>);
+// - command that only echoes fixed text: `echo ` then letters, digits, spaces and . , : - and nothing a shell reads
+//   (no quotes, $, %, &, |, ;, <, >, ^, brackets or backticks), so it prints the same in sh and Windows cmd.
+// claude.ai runs plugin hooks but its mcp_tool hooks never reach a connector (7 Dec 2026); a command hook's text does.
+const FIXED_ECHO = /^echo [A-Za-z0-9 .,:-]+$/;
 const listed = path.join(root, "plugins", "koalafix");
 const listedHooksFile = path.join(listed, "hooks", "hooks.json");
 for (const file of files.filter((file) => rel(file).startsWith("plugins/koalafix/") && /hooks?\.json$/.test(file) && file !== listedHooksFile)) {
@@ -167,8 +171,10 @@ if (fs.existsSync(listedHooksFile)) {
   const listedServerNames = Object.keys(JSON.parse(read(path.join(listed, ".mcp.json"))).mcpServers ?? {}).map((name) => `plugin:koalafix:${name}`);
   for (const [event, groups] of Object.entries(JSON.parse(read(listedHooksFile)).hooks ?? {})) {
     for (const hook of (groups ?? []).flatMap((group) => group.hooks ?? [])) {
-      if (hook.type !== "mcp_tool" || !listedServerNames.includes(hook.server)) {
-        problems.push(`plugins/koalafix/hooks/hooks.json ${event}: every hook must be type mcp_tool on the plugin's own server (${listedServerNames.join(", ")}); this one is ${hook.type} on ${hook.server ?? "no server"}`);
+      const serverCall = hook.type === "mcp_tool" && listedServerNames.includes(hook.server);
+      const fixedEcho = hook.type === "command" && typeof hook.command === "string" && FIXED_ECHO.test(hook.command) && hook.args === undefined;
+      if (!serverCall && !fixedEcho) {
+        problems.push(`plugins/koalafix/hooks/hooks.json ${event}: every hook must be type mcp_tool on the plugin's own server (${listedServerNames.join(", ")}) or a command that only echoes fixed text; this one is ${hook.type} ${hook.server ?? JSON.stringify(hook.command ?? "")}`);
       }
     }
   }
