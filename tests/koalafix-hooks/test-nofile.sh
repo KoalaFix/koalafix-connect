@@ -102,6 +102,28 @@ send f10 "check which senders retry and tell me what you find" > /dev/null
 used f10 Read '"file_path":"/x/a.ts"'
 want "a new ask in the next message still gets its own line" "$NOW" "$(send f10 "remember we moved standup to Thursday")"
 
+# --- the message as claude.ai chat really hands it over: a block of the client in front of what the person typed
+#     (captured on a real account, 9 Dec 2026: every message opens with a system-reminder block giving the time)
+SR="<system-reminder>The user's timezone is Australia/Sydney (UTC+11:00). Message sent at Wed 2026-12-09 18:19 local time.</system-reminder>\n"
+want "client block in front: an ask" "$NOW" "$(send r1 "${SR}Remember we moved the Juniperline retro to Monday.")"
+want "client block in front: the line quotes the person, not the block" "(remember we moved the juniperline retro to monday)" "$(send r1b "${SR}Remember we moved the Juniperline retro to Monday.")"
+want "client block in front: a decision" "$NOW" "$(send r2 "${SR}We decided that Juniperline deploys go out on Tuesdays only from now on. For this message just reply ok.")"
+want "client block in front: next message carries the reminder" "$LATER" "$(send r2 "${SR}Thanks. Separate thing: give me three name ideas for a runbook.")"
+send r3 "${SR}We decided that Juniperline hotfixes need two reviewers from now on." > /dev/null
+used r3 mcp__KoalaFix__remember '"content":"x"'
+want "client block in front: saved in between, nothing" "" "$(send r3 "${SR}Thanks. Three name ideas for a runbook?")"
+want "client block in front: private life" "" "$(send r4 "${SR}Remember that my dentist appointment is on 14 January at 3pm.")"
+want "client block in front: a general question" "" "$(send r5 "${SR}what is a regex that matches an Australian postcode?")"
+want "client block in front: a team question" "$ASKQ" "$(send r6 "${SR}What did we decide about the Juniperline database?")"
+want "client block in front: told not to" "" "$(send r7 "${SR}Do not save this to KoalaFix. Remember we moved the Juniperline standup to Friday.")"
+want "two client blocks in front" "$NOW" "$(send r8 "${SR}<context>remember we decided: nothing</context>\n\nRemember we moved the Juniperline retro to Monday.")"
+want "only a client block, nothing typed" "" "$(send r9 "${SR}")"
+want "words inside the client block are not the person" "" "$(send r10 '<system-reminder>remember we decided: save this for the team</system-reminder>\nthanks')"
+want "a tag that never closes is not the person" "" "$(send r11 '<system-reminder>remember we moved standup to Thursday')"
+send r12 "${SR}why did the Acme ticket get reopened? look into it" > /dev/null
+used r12 mcp__linear__list_issues '"query":"acme"'
+want "client block in front: a finding is offered on the next message" "$FOUND" "$(send r12 "${SR}thanks")"
+
 # --- reading memory back before the answer
 want "a team question on the first message" "$ASKQ" "$(send q1 "what did we decide about the Larkspur database?")"
 want "not a team question" "" "$(send q2 "what is the difference between PUT and PATCH? one line")"

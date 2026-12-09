@@ -35,7 +35,7 @@ mode=${1:-}
 case "$mode" in prompt|tool) ;; *) exit 0 ;; esac
 # Only the head of the input is read: the keys this script needs come before the long parts (a tool result, the last
 # reply), and a message longer than this is judged by its opening.
-if [ "$mode" = tool ]; then IFS= read -r -d '' -n 6000 -t 3 input; else IFS= read -r -d '' -n 65000 -t 4 input; fi
+if [ "$mode" = tool ]; then IFS= read -r -d '' -n 6000 -t 3 input; else IFS= read -r -d '' -n 16000 -t 4 input; fi
 [ -n "$input" ] || exit 0
 # The early keys (transcript_path, session_id, tool_name, file_path) are cut from the first 4096 characters only: a
 # cut over the whole input is slow when the key is missing or late in a long message.
@@ -304,6 +304,16 @@ check() {
       if (!p) { p = index(buf, "\"prompt\": \""); q = 11 }
       if (!p) { print "none|-|0|0|"; exit }
       t = jstr(substr(buf, p + q, 30000))
+      # A client can put its own blocks in front of the message: claude.ai chat opens every message with a
+      # <system-reminder> block giving the time it was sent (seen on a real account, 9 Dec 2026). Those are not the
+      # person talking, so whole blocks at the front are dropped. A tag that never closes is left, and stops it.
+      for (kn = 0; kn < 6 && match(t, /^[ |]*<[A-Za-z_-]+>/); kn++) {
+        ktag = substr(t, RSTART, RLENGTH); sub(/^[ |]*</, "", ktag); sub(/>$/, "", ktag)
+        ke = index(t, "</" ktag ">")
+        if (!ke) break
+        t = substr(t, ke + length(ktag) + 3)
+      }
+      sub(/^[ |]+/, "", t)
       if (t ~ /^ *</) { print "none|-|0|0|"; exit }
       v = classify(t)
       print (v == "ok" ? "none" : "ask") "|" (isteamq(t) ? "recall" : "-") "|" isfinding(t, 1, 0) "|" isfinding(t, 1, 1) "|" (v == "ok" ? "" : substr(v, 8))
