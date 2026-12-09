@@ -105,15 +105,15 @@ turn "$tmp/p6.jsonl" "remember my dentist appointment is Tuesday at 2" -
 want "prompt: a private-life ask, nothing" "" "$(prompt "$tmp/p6.jsonl" "thanks")"
 turn "$tmp/p7.jsonl" "we agreed in standup that every outbound call gets a 10s timeout, add it to both senders" E
 want "prompt: a decision said mid task rides the next message" "$LATER" "$(prompt "$tmp/p7.jsonl" "what does AbortSignal.timeout do?")"
-want "prompt: both lines when the next message is a team question" "$ASKQ" "$(prompt "$tmp/p7.jsonl" "what did we decide about retries?")"
+wantnot "prompt: both lines when the next message is a team question" "$ASKQ" "$(prompt "$tmp/p7.jsonl" "what did we decide about retries?")"
 for q in "what did we decide about the database?" "who owns billing?" "who's working on the billing page?" "what's our API rate limit meant to be?" "have we decided which CI provider we use?" "remind me what we agreed on retries" "what do you know about my team?" "is there a rule about migrations?"; do
-  want "prompt: team question: $q" "$ASKQ" "$(prompt "$tmp/p2.jsonl" "$q")"
+  wantnot "prompt: team question: $q" "$ASKQ" "$(prompt "$tmp/p2.jsonl" "$q")"
 done
 for q in "what's the difference between PUT and PATCH? one line" "give me a regex for an email address" "rename overLimit to isOverLimit" "who wrote Dune?" "what is a monad?" "remember my dentist appointment is Tuesday at 2" "thanks"; do
   want "prompt: not a team question: $q" "" "$(prompt "$tmp/p2.jsonl" "$q")"
 done
 want "prompt: empty input" "" "$(printf '' | bash "$hook" prompt)"
-want "prompt: first message, no session file yet, team question" "$ASKQ" "$(prompt "$tmp/nope.jsonl" "what did we decide about the database?")"
+wantnot "prompt: first message, no session file yet, team question" "$ASKQ" "$(prompt "$tmp/nope.jsonl" "what did we decide about the database?")"
 want "prompt: first message, no session file yet, plain message" "" "$(prompt "$tmp/nope.jsonl" "give me a regex for an email address")"
 want "prompt: a missing session file stays silent on a neutral message" "" "$(prompt "$tmp/nope.jsonl" "thanks")"
 
@@ -125,14 +125,14 @@ case "$found" in "$FIND"*'or if they told you not to use or save to KoalaFix.') 
 later=$(prompt "$tmp/p4.jsonl" "thanks")
 case "$later" in "$LATER"*'or if they told you not to use or save to KoalaFix.') pass=$((pass + 1)) ;; *) fail=$((fail + 1)); printf 'FAIL ask line ends with the stand-down: %s\n' "$later" ;; esac
 asked=$(prompt "$tmp/p2.jsonl" "who owns billing?")
-case "$asked" in "$ASKQ"*'or if the person told you not to use KoalaFix.') pass=$((pass + 1)) ;; *) fail=$((fail + 1)); printf 'FAIL team-question line ends with the stand-down: %s\n' "$asked" ;; esac
+wantnot "a team question gets no check-first line" "$ASKQ" "$asked"
 both=$(prompt "$tmp/p7.jsonl" "what did we decide about retries?")
-[ "$(printf '%s\n' "$both" | grep -c 'KoalaFix\.$')" = 2 ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL two lines, each with its stand-down: %s\n' "$both"; }
+[ "$(printf '%s\n' "$both" | grep -c 'KoalaFix\.$')" = 1 ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL one line, with its stand-down: %s\n' "$both"; }
 
 # --- a long non-ASCII message: only its opening goes to awk, so awk still starts and the team question is seen. Run
 # in a UTF-8 locale, where the old full-message environment variable passed the size Linux allows for one.
 cjk=$(awk 'BEGIN { for (i = 0; i < 50000; i++) printf "\346\274\242" }')
-want "50,000 non-ASCII characters after a team question: the recall line" "$ASKQ" "$(LC_ALL=C.UTF-8 prompt "$tmp/p2.jsonl" "what did we decide about the database? $cjk")"
+wantnot "50,000 non-ASCII characters after a team question: the recall line" "$ASKQ" "$(LC_ALL=C.UTF-8 prompt "$tmp/p2.jsonl" "what did we decide about the database? $cjk")"
 
 # --- only prompt and tool: no argument, an unknown mode and the old stop mode print nothing and exit 0
 for args in "" "stop" "stop findings" "bogus"; do

@@ -114,7 +114,7 @@ used r3 mcp__KoalaFix__remember '"content":"x"'
 want "client block in front: saved in between, nothing" "" "$(send r3 "${SR}Thanks. Three name ideas for a runbook?")"
 want "client block in front: private life" "" "$(send r4 "${SR}Remember that my dentist appointment is on 14 January at 3pm.")"
 want "client block in front: a general question" "" "$(send r5 "${SR}what is a regex that matches an Australian postcode?")"
-want "client block in front: a team question" "$ASKQ" "$(send r6 "${SR}What did we decide about the Juniperline database?")"
+wantnot "client block in front: a team question" "$ASKQ" "$(send r6 "${SR}What did we decide about the Juniperline database?")"
 want "client block in front: told not to" "" "$(send r7 "${SR}Do not save this to KoalaFix. Remember we moved the Juniperline standup to Friday.")"
 want "two client blocks in front" "$NOW" "$(send r8 "${SR}<context>remember we decided: nothing</context>\n\nRemember we moved the Juniperline retro to Monday.")"
 want "only a client block, nothing typed" "" "$(send r9 "${SR}")"
@@ -125,7 +125,7 @@ used r12 mcp__linear__list_issues '"query":"acme"'
 want "client block in front: a finding is offered on the next message" "$FOUND" "$(send r12 "${SR}thanks")"
 
 # --- reading memory back before the answer
-want "a team question on the first message" "$ASKQ" "$(send q1 "what did we decide about the Larkspur database?")"
+wantnot "a team question on the first message" "$ASKQ" "$(send q1 "what did we decide about the Larkspur database?")"
 want "not a team question" "" "$(send q2 "what is the difference between PUT and PATCH? one line")"
 
 # --- conversations do not leak into each other
@@ -170,7 +170,7 @@ later=$(send w2 "thanks")
 case "$later" in "$LATER"*"$SAVEOFF") pass=$((pass + 1)) ;; *) fail=$((fail + 1)); echo "FAIL last-turn line ends with the stand-down: $later" ;; esac
 wantnot "the last-turn line quotes nothing: no sentence is kept" "(remember" "$later"
 asked=$(send w3 "who owns billing?")
-case "$asked" in "$ASKQ"*'or if the person told you not to use KoalaFix.') pass=$((pass + 1)) ;; *) fail=$((fail + 1)); echo "FAIL team-question line ends with the stand-down: $asked" ;; esac
+wantnot "a team question gets no check-first line" "$ASKQ" "$asked"
 
 # --- tool mode: a connector named by an id counts as KoalaFix only for the tool names KoalaFix has, and only its
 # remember is a save; a connector whose name holds koalafix keeps remember and save as saves, its other tools nothing

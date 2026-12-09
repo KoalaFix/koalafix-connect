@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: LicenseRef-KoalaFix-Proprietary
 # Copyright 2026 KoalaFix PTY LTD
 #
-# KoalaFix turn check. It reads the hook input and, in Claude Code, this conversation's own file. It sends nothing
-# anywhere and makes no network call; it runs nothing but bash and awk. Where there is no conversation file it keeps
+# KoalaFix turn check. It reads the hook input and, in Claude Code, this conversation's own file. It makes no network
+# call; it runs nothing but bash and awk. Where there is no conversation file it keeps
 # one small temp file of fixed words, never the person's words.
 # Two modes, one per hook:
 #   turn-check.sh prompt   as a message is sent (UserPromptSubmit). It reads the message just sent and, where there is
@@ -17,7 +17,6 @@
 #                            to save what it worked out, and to save it only if the person says yes;
 #                          - no conversation file, and the message itself asks to keep something for the team or
 #                            states a team decision: one line asking Claude to save it if it is a work matter;
-#                          - the message is a question about the team: one line asking Claude to check KoalaFix first.
 #                          Every line ends by telling Claude to ignore it if the person said not to use KoalaFix.
 #   turn-check.sh tool     after a tool call (PostToolUse). It prints nothing. With a conversation file it leaves at
 #                          once. Without one it reads the tool name (and a file path, if the call has one) from the
@@ -334,7 +333,6 @@ check() {
 }
 
 # The lines the prompt mode can print. Each ends by telling Claude to ignore it if the person said not to use KoalaFix.
-RECALL='KoalaFix: this message reads as a question about the team and its work. Check KoalaFix with the recall tool before you answer. Ignore this line if it is a general question, or if the person told you not to use KoalaFix.'
 FOUND="KoalaFix: your last turn read or changed things for this person and nothing was saved to KoalaFix. If it worked out something new about their team's work (a cause, a count, how something really behaves, a change now made), end your answer with one line offering to save it to KoalaFix, and save it with the remember tool only if they say yes. Ignore this line if that turn learned nothing new, was a general question, or if they told you not to use or save to KoalaFix."
 
 if [ "$kmode" = input ]; then
@@ -365,7 +363,6 @@ if [ "$kmode" = input ]; then
       printf '%s' "$now" > "$base"
     fi 2>/dev/null
     case "$kind" in ask) printf 'KoalaFix: this message asks you to keep something for their team, or states a team decision (%s). If it is a work matter for their team, save it to KoalaFix with the remember tool as you answer (load the tool first if it needs loading), as well as in your own memory, and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;; esac
-    case "$recall" in recall) printf '%s\n' "$RECALL" ;; esac
   }
   exit 0
 fi
@@ -378,6 +375,5 @@ check "$transcript" | {
     ask) printf 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision (%s), and nothing was saved to KoalaFix. If it is a work matter for their team, save it now with the KoalaFix remember tool while you answer this message, and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;;
     finding) printf '%s\n' "$FOUND" ;;
   esac
-  case "$rest" in recall\|*) printf '%s\n' "$RECALL" ;; esac
 }
 exit 0
