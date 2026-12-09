@@ -39,7 +39,7 @@ other client, and older Claude Code releases, are under [Install](#install).
   conversation. When a conversation starts, an echo of one fixed block of text for Claude. When you send a message, a
   bash script (`hooks/turn-check.sh`, bash and awk only) reads that message and, in Claude Code, the conversation's own
   file, only to see whether the last turn asked for a save or worked something out, whether a save was made, whether
-  KoalaFix tools are in the conversation, and whether the message is a question about the team, and may add a short
+  KoalaFix tools are in the conversation, and may add a short
   reminder line for Claude. After each tool call the same script runs again: only where there is no conversation file
   (Claude chat), it adds one fixed word to one small file in the temp folder (`/tmp`), named by the conversation id, holding only fixed words such as ask, work and saved,
   never your words.
