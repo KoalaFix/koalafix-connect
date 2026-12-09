@@ -37,7 +37,9 @@ claude plugin install koalafix@koalafix-connect
 
 ## What it runs, sends and keeps
 
-- It has hooks, and they make no network call and send nothing anywhere. In Claude Code they run on your computer. In
+- It has hooks, and they make no network call themselves. A reminder can lead Claude to save a note with the KoalaFix
+  remember tool, and that save sends the note to the KoalaFix server, where your team can read it. The hooks add no
+  one else's text: only fixed text, and in a reminder a short quote of your own message. In Claude Code they run on your computer. In
   Claude chat they run in Anthropic's own sandbox for your conversation, not on your computer.
   - When a conversation starts, one prints a fixed block of text (it is in `hooks/hooks.json`) telling Claude that
     KoalaFix is your team memory: save a team decision you state, or something you ask it to keep for the team, to

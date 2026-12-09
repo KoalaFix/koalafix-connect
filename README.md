@@ -33,8 +33,9 @@ other client, and older Claude Code releases, are under [Install](#install).
 - Give the agent the KoalaFix session routine: a skill in Claude and Codex, and an always-applied rule in
   Cursor.
 - The `koalafix` plugins contain no tokens and no telemetry. The Codex and Cursor one (`plugins/koalafix-codex`) has
-  no scripts and no hooks. The Claude one has hooks since 0.4.0, and they make no network call and send nothing
-  anywhere. In Claude Code they run on your computer; in Claude chat they run in Anthropic's own sandbox for the
+  no scripts and no hooks. The Claude one has hooks since 0.4.0, and they make no network call themselves. A
+  reminder can lead Claude to save a note with the KoalaFix remember tool, and that save sends the note to the KoalaFix
+  server, where your team can read it. The hooks add no one else's text. In Claude Code they run on your computer; in Claude chat they run in Anthropic's own sandbox for the
   conversation. When a conversation starts, an echo of one fixed block of text for Claude. When you send a message, a
   bash script (`hooks/turn-check.sh`, bash and awk only) reads that message and, in Claude Code, the conversation's own
   file, only to see whether the last turn asked for a save or worked something out, whether a save was made, whether
@@ -46,7 +47,7 @@ other client, and older Claude Code releases, are under [Install](#install).
   directory lists, and it works in chat, Cowork and Claude Code alike.
 - Anyone can sign up. To join a team that already uses KoalaFix, open the invite link your team sent and sign up from
   it, so you land in their workspace and not a new one of your own.
-- For Claude, the koalafix plugin's own hooks are described above; they send nothing. In Codex and Cursor, the optional `koalafix-auto` plugin adds hooks beside `koalafix`; the
+- For Claude, the koalafix plugin's own hooks are described above; they make no network call. In Codex and Cursor, the optional `koalafix-auto` plugin adds hooks beside `koalafix`; the
   `koalafix-copilot` plugin (GitHub Copilot) carries its own. Those hooks run Node.js
   scripts on your machine; see [Session hooks](#session-hooks).
 - Kalibrate is the name of the engine behind KoalaFix, which is why some files and settings here say kalibrate
@@ -78,7 +79,7 @@ On older releases, or inside a session:
 /plugin install koalafix@koalafix-connect
 ```
 
-It carries the server, the skills and hooks that send nothing: a fixed block of text when a conversation starts, and
+It carries the server, the skills and hooks that make no network call: a fixed block of text when a conversation starts, and
 a bash script that reads your message and the conversation's own file on your computer to add short reminders for
 Claude (after a tool call the same script leaves at once in Claude Code). See [What these files do](#what-these-files-do). The first time a KoalaFix tool is used, your
 browser opens to sign in.
@@ -180,7 +181,7 @@ Codex and Cursor sign their KoalaFix tools in on their own, as above.
 ## Session hooks
 
 With only the `koalafix` plugin, the agent uses team memory when it decides to. In Codex, Cursor and
-GitHub Copilot, hooks make it automatic (Claude's hooks only add reminders and send nothing):
+GitHub Copilot, hooks make it automatic (Claude's hooks only add reminders and make no network call):
 
 - **Session start:** the team's brief goes in front of the session: facts, the team's current decisions (the ones
   that name this repository first), teammates' work in progress and what is open for you. The first time the hooks
@@ -289,7 +290,7 @@ KoalaFix service. See [LICENSE](LICENSE).
 | `.claude-plugin/marketplace.json` | Claude Code marketplace |
 | `.agents/plugins/marketplace.json` | Codex marketplace |
 | `.cursor-plugin/marketplace.json` | Cursor marketplace |
-| `plugins/koalafix/` | The one Claude plugin: its manifest, `.mcp.json`, skills, icons and, since 0.4.0, `hooks/` (hooks that send nothing). 0.3.5 to 0.3.7 had no hooks: the directory refused 0.3.3 and 0.3.4, whose hook sent each prompt to the server |
+| `plugins/koalafix/` | The one Claude plugin: its manifest, `.mcp.json`, skills, icons and, since 0.4.0, `hooks/` (hooks that make no network call). 0.3.5 to 0.3.7 had no hooks: the directory refused 0.3.3 and 0.3.4, whose hook sent each prompt to the server |
 | `plugins/koalafix-codex/` | The Codex and Cursor plugin, also named `koalafix`: their manifests, the Cursor rule, and copies of the Claude plugin's `.mcp.json`, skills, icons and licence (`scripts/copies.mjs`). No hooks, so OpenAI's directory can list it. Split from `plugins/koalafix` on 7 Dec 2026 |
 | `plugins/koalafix-auto/` | The session hooks for Codex and Cursor: one hook file per client and the shared scripts the Copilot plugin and the Gemini CLI extension (not yet verified on production) use too. Not a Claude plugin: Claude's hooks are in plugins/koalafix/hooks |
 | `hooks/hooks.json` | The Gemini CLI extension's session hooks (they run the scripts in `plugins/koalafix-auto/`); not yet verified on production |
