@@ -10,7 +10,7 @@
       "name": "koalafix",
       "displayName": "KoalaFix",
       "source": "./plugins/koalafix",
-      "description": "KoalaFix's tools and skills: shared memory for your team's AI agents. Claude and your other AI tools save and recall notes, decisions and facts, with who checked each one and when, and work items. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Nothing runs on your machine: no scripts, no hooks, no helper program.",
+      "description": "KoalaFix's tools and skills: shared memory for your team's AI agents. Claude and your other AI tools save and recall notes, decisions and facts, with who checked each one and when, and work items. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Its hooks make no network call and send nothing: they read your message and add short reminders for Claude.",
       "category": "memory",
       "tags": [
         "memory",

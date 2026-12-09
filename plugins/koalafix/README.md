@@ -37,13 +37,39 @@ claude plugin install koalafix@koalafix-connect
 
 ## What it runs, sends and keeps
 
-- It runs nothing on your machine: no scripts, no hooks, no background process.
+- It has hooks, and they make no network call and send nothing anywhere. In Claude Code they run on your computer. In
+  Claude chat they run in Anthropic's own sandbox for your conversation, not on your computer.
+  - When a conversation starts, one prints a fixed block of text (it is in `hooks/hooks.json`) telling Claude that
+    KoalaFix is your team memory: save a team decision you state, or something you ask it to keep for the team, to
+    KoalaFix as well as its own memory and tell you what it saved and that your team can read it; check KoalaFix
+    before answering a question about your team; tell you once if KoalaFix is not connected; and stop using KoalaFix
+    for the conversation if you say not to use it or not to save to it.
+  - When you send a message, a bash script (`hooks/turn-check.sh`, bash and awk only) reads that message and, in
+    Claude Code, this conversation's own file. It sends neither anywhere. It reads them only to see whether the last
+    turn asked for a save or worked something out, whether a save was made, whether KoalaFix tools are in the
+    conversation, and whether your message is a question about your team. Then it may add a short line for Claude: if
+    your last message asked Claude to keep something for the team, or stated a team decision, and nothing was saved
+    to KoalaFix, a line asking Claude to save it if it is a work matter; if Claude's last turn read or changed things
+    for you and saved nothing, a line asking Claude to offer to save anything new it worked out, and to save it only
+    if you say yes; if your message is a question about your team, a line asking Claude to check KoalaFix first. In
+    Claude chat a message that itself asks Claude to keep something for the team gets the save line at once. Every
+    line tells Claude to ignore it if you told it not to use KoalaFix.
+  - Where there is no conversation file (Claude chat), the script keeps one small file in the temp folder (`/tmp`),
+    named by the conversation id, holding only fixed words such as ask, work and saved, never your words. The hook
+    that runs after each tool call runs the same script: it reads the tool's name (and a file path, if the call has
+    one) from the hook input and, only where there is no conversation file, adds one fixed word to that file. It
+    prints nothing.
+  - No process keeps running after a hook ends. On a computer without bash the script does nothing, and Claude Code may
+    show a one-line hook error.
+  - To stop the hooks, disable or remove the KoalaFix plugin. In Claude Code, `/hooks` lists them. Telling Claude not to
+    use KoalaFix also makes it ignore their lines.
 - It talks to one address, the KoalaFix server above. Before you sign in, Claude can only read the server's list of
   tools, and the server keeps nothing from it; every tool call is refused until you sign in.
 - What Claude sends is what it puts into a KoalaFix tool: a question in a few words about the work in hand, yours or
   your team's, a decision, preference, rule or fact you stated, a note you asked it to keep, the name of a task you began on the team's work,
   or the id of a record. Claude chooses that text, so it may include something you said. KoalaFix does not receive
-  Claude's replies, your files or the rest of the conversation.
+  Claude's replies, your files or the rest of the conversation: only the text Claude writes into a tool call, which may
+  describe something it found in a file.
 - KoalaFix keeps what you and your team save. It also keeps a log of the questions `recall` is asked (secrets removed)
   and what it returned, for 30 days; a record of which facts and notes each person was shown, for 90 days; and which
   AI app connected and when, for 180 days. Your team uses these to see questions memory could not answer and who has
