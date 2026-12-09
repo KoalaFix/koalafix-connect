@@ -10,8 +10,9 @@
 //   cannot reach adds nothing.
 // - The decision capture (capture.mjs), for project and plugin installs alike: it counts the session's finished turns
 //   after a real prompt and, on the first and then whenever CAPTURE_TURNS turns or CAPTURE_MINUTES minutes have passed
-//   since the last capture, holds the turn with a reason that tells the model to save the team decisions not saved
-//   yet with `remember`, in its own words, to the space capture.mjs picks. Never while the client is already
+//   since the last capture, tells the model to save the team decisions not saved yet with `remember`, in its own
+//   words, to the space capture.mjs picks: in Claude Code and Codex in front of the next prompt (capture-due.mjs),
+//   elsewhere by holding the turn. Never while the client is already
 //   continuing for a stop hook, and never in a session no person attends (`claude -p`, the Agent SDK, `codex exec`;
 //   any Cursor or Gemini CLI session, which give no sign), whose printed answer a held turn would replace. If the
 //   person's spaces cannot be read it holds nothing and tries next turn. When it has to ask which space, it asks once
@@ -137,7 +138,7 @@ const outcome = await runWithBudget(budgetFrom(env, gemini ? BUDGETS.stopAtSessi
     const choice = pickSpace(memberSlugs(page), projectSlugs(found.root), picked);
     const ask = choice !== null && "ask" in choice;
     // Asked once a session: a later window that would ask again holds nothing.
-    // In Claude Code the capture waits for the next prompt, unseen (capture-due.mjs); elsewhere it holds the turn.
+    // In Claude Code and Codex the capture waits for the next prompt, unseen (capture-due.mjs); elsewhere it holds the turn.
     const capture = choice !== null && !(ask && state.asked !== null) ? choice : null;
     if (capture !== null && !DUE_CLIENTS.has(args.client)) {
       holds.push(captureReason(capture, args.client));

@@ -16,7 +16,7 @@ export const NOTICE_MARKER = "hooks-notice.json";
 
 /** How each client that shows a hook's `systemMessage` turns the hooks off. Cursor shows none, so it gets none. */
 const TURN_OFF = {
-  "claude-code": "Turn them off in /plugin (koalafix-auto).",
+  "claude-code": "Turn them off: koalafix init --undo, or delete them from .claude/settings.json.",
   codex: "Turn them off in /hooks.",
   "gemini-cli": "Turn them off with: gemini extensions disable koalafix.",
 };

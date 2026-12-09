@@ -32,7 +32,7 @@ export const MAX_NEWS_CHARS = 1000;
 export const MAX_SESSION_CHARS = 6000;
 
 /** The one line a session gets when its share of team-memory news is spent (KOA2-138). */
-export const SPENT_LINE = "KoalaFix: this session has had its share of team-memory news (about 1,500 tokens), so the hook adds no more. Call recall() when you need what is new.";
+export const SPENT_LINE = "KoalaFix: this session has had its share of team-memory news (about 1,500 tokens), so the hook adds no more. Call recall(since: \"1d ago\") when you need what is new.";
 
 /** How many new fact keys one later prompt may add. */
 export const MAX_NEW_FACTS = 3;
