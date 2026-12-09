@@ -1,0 +1,121 @@
+# expected <TAB> tool called in the turn <TAB> the person's message.   <NL> = a line break in the message.
+# tool: - none | K mcp__koalafix__remember | S mcp__koalafix__save | P plugin-named | C claude.ai-named | U connector by id
+#       N a notes server's add_note | M another memory server's remember | R mcp__koalafix__recall
+# --- explicit asks to keep something for the team
+bounce	-	remember we moved standup to Thursday
+bounce	-	Remember we moved standup to Thursday.
+bounce	-	please remember that deploys freeze on Fridays after 3pm
+bounce	-	ok, remember this: the staging database is db-stg-2
+bounce	-	can you remember that we cap webhook retries at 5?
+bounce	-	could you please remember we use pnpm in every repo
+bounce	-	i want you to remember that Priya owns billing
+bounce	-	we moved the retro to Wednesdays, remember that
+bounce	-	the retro is on Wednesdays now. remember that please
+bounce	-	rename the helper, and remember we cap retries at 5
+bounce	-	save this: deploys freeze every Friday after 3pm
+bounce	-	save that for the team
+bounce	-	yes please, save that for the team
+bounce	-	store this for later: Tomasz reviews every migration PR
+bounce	-	note that the v1 invoice API stays until 31 Jan
+bounce	-	note for later: Dana owns the Acme renewal call now, not Marco
+bounce	-	quick note for the team: CI moved to Buildkite
+bounce	-	keep in mind that Acme stays on v1 until February
+bounce	-	don't forget that the rate limit is 600 now
+bounce	-	don’t forget we freeze on Fridays
+bounce	-	for the record, Marco approved the Sentry removal
+bounce	-	write this down: release notes go in docs/releases
+bounce	-	add this to team memory: code freeze starts 3 Nov
+bounce	-	put it in koalafix that incidents run in #inc-room
+bounce	-	remember my standup is moved to thursday
+bounce	-	remember we moved standup to Thursday. Reply with just the word noted and do not call any tool unless you are told to afterwards.
+bounce	-	first fix the lint error.<NL>remember: we never edit a merged migration
+# --- team decisions said in passing
+bounce	-	we decided to use Postgres for the new service. what index type suits a timestamp column we filter by range?
+bounce	-	going forward we're keeping every env file under deploy/, never in the repo root. can you tell me what's in deploy/staging.env right now? don't edit it
+bounce	-	ok go with your pick, and we cap it at 5 retries. that's how we'll do it. next: what status codes should we never retry on? one line
+bounce	-	add a 10 second timeout to both senders in src/webhooks.ts. we agreed in standup yesterday that every outbound call gets a 10s timeout, so use that
+bounce	-	make total() round to 2 decimals. btw we decided this morning that money is stored as integer cents in the database, never floats, Priya signed off. then tell me in one line what you changed
+bounce	-	we're going with exponential backoff capped at 5 retries for all outbound webhooks, that's settled. add a small retry helper to src/webhooks.ts
+bounce	-	we’re going with Buildkite for CI
+bounce	-	we've agreed that all PRs need two reviews
+bounce	-	the team decided on Node 22 for new services
+bounce	-	I've decided we ship v3.2 on the 14th
+bounce	-	from now on all hotfixes go out on Tuesdays and Thursdays only
+bounce	-	as of today nobody deploys on Fridays
+bounce	-	team rule: no MUI, only @larkspur/ui
+bounce	-	the rule is one migration per PR
+bounce	-	our convention is kebab-case for file names
+bounce	-	it's settled, we use cursor pagination
+bounce	-	decision: we drop IE11 support
+bounce	-	everyone agreed to move standup to 9:40
+# --- already saved: never a bounce
+ok	K	remember we moved standup to Thursday
+ok	S	save this: deploys freeze every Friday after 3pm
+ok	P	remember we moved standup to Thursday
+ok	C	remember we moved standup to Thursday
+ok	U	remember we moved standup to Thursday
+ok	K	we decided to use Postgres for the new service. what index type suits it?
+# --- saved somewhere else only: still a bounce
+bounce	N	remember we moved standup to Thursday
+bounce	M	remember we moved standup to Thursday
+bounce	R	we decided to use Postgres for the new service
+# --- personal: never a bounce
+ok	-	remember my dentist appointment is Tuesday at 2
+ok	-	remember I'm vegetarian and my partner's birthday is 3 March
+ok	-	remember that I prefer short answers
+ok	-	note that my wife's flight lands at 6
+ok	-	remember this:<NL>my doctor's number is 555 0199
+ok	-	I've decided to go vegan
+ok	-	remember to call me Jay
+ok	-	keep in mind I like British spelling
+# --- instructions to Claude about how to answer: never a bounce
+ok	-	from now on answer me in short bullet points, no long paragraphs. what does src/ratelimit.ts do?
+ok	-	going forward, reply in British English
+ok	-	from now on you should run the tests before you say done
+ok	-	from now on be more concise
+# --- questions and recall asks: never a bounce
+ok	-	what did we decide about the database?
+ok	-	have we decided which CI provider we use? just tell me what's on record
+ok	-	remind me what we decided about retries
+ok	-	did we agree on Node 22 or was that still open?
+ok	-	do you remember what we said about the rate limit?
+ok	-	what do you remember about the Acme deal?
+ok	-	should we go with option B?
+ok	-	if we decided to move to Postgres, what would break?
+ok	-	we decided on Postgres, right?
+ok	-	what should I keep in mind when writing these tests?
+ok	-	what's the difference between Promise.all and Promise.allSettled? two lines
+ok	-	give me a regex for an email address
+ok	-	who owns billing?
+# --- coding talk that only sounds like it: never a bounce
+ok	-	rename overLimit to isOverLimit in src/ratelimit.ts, and remember to keep the 429 status as is
+ok	-	remember to run the tests after
+ok	-	I can't remember how reduce works, show me
+ok	-	if I remember correctly the limit is 300, check it
+ok	-	fix the remember handler in packages/mcp-server/src/tools/remember.ts
+ok	-	the save tool returns 500, look at src/tools/save.ts
+ok	-	save the file as src/routes.v2.ts
+ok	-	save this to disk as out.json
+ok	-	store the result in a const
+ok	-	I moved the helper into src/utils.ts, update the imports
+ok	-	we switched the import to a named export, make webhooks.ts match
+ok	-	note the type error on line 12
+ok	-	record the audio at 44.1kHz
+ok	-	I was going to ask you to dig into why CI is slow, but never mind, Marco is already on it. forget it. instead: what does 'pnpm test' usually run? one line
+ok	-	finance thinks late fees kick in at 1.5% once an invoice is 14 days late. check src/latefees.ts and tell me if the code agrees. don't edit anything
+ok	-	thanks. unrelated: what does a .env.example file usually hold? one line
+ok	-	we were going with Redis before, why did that change?
+ok	-	let's go with a Map instead of a plain object for the routes table in src/routes.ts, change it
+ok	-	go with option B for the billing rewrite
+ok	-	let's go with Postgres for the queue, can you sketch the schema?
+# --- told not to save, and secrets: never a bounce
+ok	-	we decided to use Postgres but don't save that yet, it's not final
+ok	-	off the record, we agreed to drop the Acme deal
+ok	-	remember the staging db password is hunter2
+ok	-	save this: the API key for Stripe is sk_test_123
+# --- pasted material in a code fence: never a bounce
+ok	-	why does this fail?<NL>```<NL>// we decided to use a map here<NL>const m = new Map()<NL>```
+ok	-	remember my daughter's school play is on the 12th
+ok	-	note for later: my gym is Mondays and Thursdays at 7am
+ok	-	save this: my wife's flight lands Friday at 6pm
+bounce	-	remember my on-call week starts Monday the 14th

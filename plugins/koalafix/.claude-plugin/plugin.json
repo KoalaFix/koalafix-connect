@@ -1,7 +1,8 @@
 {
   "name": "koalafix",
-  "version": "0.2.5",
-  "description": "Shared team memory for the AI tools your team uses. Your assistant checks what your team already knows before working on your team's code, services or decisions, with who checked each fact and when; saves a team decision you state and tells you what it saved; keeps notes when you ask; and shows who is working on what. One remote server at https://mcp.koalafix.com/mcp; you sign in through the browser the first time a tool is used. Nothing runs on your machine.",
+  "displayName": "KoalaFix",
+  "version": "0.4.0",
+  "description": "Shared memory for your team's AI agents: Claude and your other AI tools save and recall notes, decisions and facts, with who checked each fact and when, and show who is working on what. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Its hooks make no network call and send nothing: they read your message to remind Claude to save a team decision, offer to save what it worked out, or check KoalaFix first.",
   "author": {
     "name": "KoalaFix",
     "url": "https://koalafix.com"
@@ -9,7 +10,16 @@
   "homepage": "https://koalafix.com",
   "repository": "https://github.com/KoalaFix/koalafix-connect",
   "license": "LicenseRef-KoalaFix-Proprietary",
-  "keywords": ["memory", "team-memory", "work-items", "agents", "mcp"],
+  "keywords": [
+    "memory",
+    "team-memory",
+    "shared-memory",
+    "notes",
+    "ai-agents",
+    "knowledge-base",
+    "work-items",
+    "mcp"
+  ],
   "icon": "./assets/koalafix-512.png",
   "documentationUrl": "https://koalafix.com/docs",
   "supportUrl": "https://koalafix.com/support",

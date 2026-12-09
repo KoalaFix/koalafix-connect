@@ -29,7 +29,7 @@ export const UNLOGGED_META = "kalibrate/unlogged";
 const HANDSHAKE_CODES = new Set([-32600, -32601]);
 
 /**
- * The server answered, but the call failed: a tool's refusal (`isError`) or a JSON-RPC error. Not a reason to spool.
+ * The server answered, but the call failed: a tool's refusal (`isError`, or an answered refusal) or a JSON-RPC error. Not a reason to spool.
  * `code` is the JSON-RPC error code, or null for a tool's refusal. `detail` is a refusal's structured detail (core's
  * ToolError `detail`, such as `paths_held`'s holders), or null.
  */
@@ -328,7 +328,8 @@ export async function fetchBrief(target, deadlineAt, repo = null) {
 
 /**
  * Calls one tool. Core answers with one text part (`content[0].text`) and the same data as `structuredContent`.
- * Throws ToolError when the tool refuses (`isError`); its text is core's `error: <code>: <message>` line.
+ * Throws ToolError when the tool refuses: an `isError` result, whose text is core's `error: <code>: <message>` line, or
+ * an answered refusal (ADR-0127), `refused: <code>: <message>` with the code in `structuredContent.refused`.
  */
 export async function callTool(session, name, args, meta) {
   const params = { name, arguments: args };
@@ -339,9 +340,10 @@ export async function callTool(session, name, args, meta) {
   const content = isRecord(result) && Array.isArray(result.content) ? result.content : [];
   const first = content[0];
   const text = isRecord(first) && first.type === "text" && typeof first.text === "string" ? first.text : "";
-  if (isRecord(result) && result.isError === true) {
-    // Core's refusal text starts `error: <code>:`; the code lets a caller tell a write limit from a bad call.
-    const code = /^error: ([a-z_]+):/.exec(text)?.[1] ?? null;
+  const refused = isRecord(result) && isRecord(result.structuredContent) && typeof result.structuredContent.refused === "string";
+  if (isRecord(result) && (result.isError === true || refused)) {
+    // Core's refusal text starts `error: <code>:` or `refused: <code>:`; the code lets a caller tell a write limit from a bad call.
+    const code = /^(?:error|refused): ([a-z_]+):/.exec(text)?.[1] ?? null;
     const detail = isRecord(result.structuredContent) ? (result.structuredContent.detail ?? null) : null;
     throw new ToolError(`${name} returned an error: ${text.slice(0, 200)}`, code, detail);
   }

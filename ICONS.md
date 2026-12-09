@@ -1,7 +1,8 @@
 # Icons and logos
 
-Every image the KoalaFix listings use. All files live in `plugins/koalafix/assets/`, because Claude Code and Codex
-only accept an icon path inside the plugin folder and Cursor resolves its logo from the plugin root.
+Every image the KoalaFix listings use. All files live in `plugins/koalafix/assets/`, with exact copies in
+`plugins/koalafix-codex/assets/` (`scripts/copies.mjs`), because Claude Code and Codex only accept an icon path inside
+the plugin folder and Cursor resolves its logo from the plugin root.
 
 ## Source mark
 

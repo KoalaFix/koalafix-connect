@@ -12,10 +12,11 @@
 //    commit (the copies are not behind).
 // 4. No file holds a token, a key or a bearer header, and no hook file names a server: the scripts find the
 //    person's server and token at run time, so the bundle carries neither.
-// 5. The listed koalafix plugin runs nothing on the machine, so the OpenAI and Claude directories take it: no hooks, no
-//    headersHelper, no headers, no displayName in its Claude manifest (the Claude directory refused the hooks plugin
-//    koalafix-auto 0.5.3 and 0.5.9 for command hooks and a headersHelper, accepted only from Verified organisations,
-//    and flagged a field from another tool's manifest).
+// 5. The listed koalafix plugin runs only its own hooks (item 9): no headersHelper, no headers (its server is type, url
+//    and at most oauth.authServerMetadataUrl on its own origin),
+//    (the Claude directory refused the hooks plugin koalafix-auto 0.5.3 and 0.5.9 for command hooks and a
+//    headersHelper, accepted only from Verified organisations). Its Claude manifest and its marketplace entry carry
+//    displayName "KoalaFix", the name the connector listing has.
 // 6. The Copilot plugin's copies (scripts, skill, licence) equal their originals (scripts/copies.mjs), it ships no
 //    other file, its adapter exists, its marketplace entry matches its name, version and folder, its mcp.json names
 //    exactly the koalafix plugin's server, and the adapter's tests pass.
@@ -28,9 +29,14 @@
 // 8. Every file in the listed koalafix plugin is a type the Claude directory takes from an unverified organisation:
 //    Markdown (.md), text, JSON, YAML, or a real PNG, JPEG, GIF, WebP or ICO, judged by name and content; UTF-8, no
 //    NUL, no #!, no package config. The directory refused 0.2.1 for a clean UTF-8 .mdc rule, so the extension counts.
-// 9. server.json, the official MCP Registry entry that GitHub's MCP Registry copies, names this repository (GitHub
-//    refused 0.1.0, which named none), a plain x.y.z version and exactly the koalafix plugin's server, and the README
-//    shown beside it gives that server's address (scripts/registry-entry.mjs, whose tests pass).
+// 9. Since 9 Dec 2026 the listed plugin may also run its own bash script, hooks/turn-check.sh, which sends nothing
+//    (it narrows items 5 and 8 for that one file). Where the client gives hooks no conversation file it keeps one small
+//    file in /tmp per conversation, holding only fixed words, never any words of the person. The command has one exact
+//    shape, with the mode prompt or tool; the script names no network program, other runtime or address; and its
+//    fixture tests pass (tests/koalafix-hooks.test.mjs).
+// 10. server.json, the official MCP Registry entry that GitHub's MCP Registry copies, names this repository (GitHub
+//     refused 0.1.0, which named none), a plain x.y.z version and exactly the koalafix plugin's server, and the README
+//     shown beside it gives that server's address (scripts/registry-entry.mjs, whose tests pass).
 // Exits 1 and names each problem.
 
 import { execFileSync } from "node:child_process";
@@ -82,7 +88,7 @@ for (const [file, value] of Object.entries(HOOK_FILES)) {
       problems.push(`${file} runs hooks/scripts/${name}, which is not in plugins/koalafix-auto/hooks/scripts`);
     }
   }
-  for (const [, name] of body.matchAll(/\$\{PLUGIN_ROOT\}\/(hooks\/[a-z-]+\.mjs)/g)) {
+  for (const [, name] of body.matchAll(/\$\{PLUGIN_ROOT\}\/(hooks\/(?:scripts\/)?[a-z-]+\.mjs)/g)) {
     if (!fs.existsSync(path.join(root, "plugins", "koalafix-copilot", name))) {
       problems.push(`${file} runs ${name}, which is not in plugins/koalafix-copilot`);
     }
@@ -158,13 +164,61 @@ for (const full of files.filter((file) => /\.(json|mjs|js|md|mdc|sh|txt|toml)$|S
   }
 }
 
+// KoalaFix is a Verified developer organisation since 7 Dec 2026 (Josh), so the 8 Nov hook-free rule is gone. The
+// listed plugin may carry hooks/hooks.json, and every hook in it is one of three kinds (the third is just below):
+// - mcp_tool on the plugin's own server (plugin:koalafix:<a server in .mcp.json>);
+// - command that only echoes fixed text: `echo ` then letters, digits, spaces and . , : - and nothing a shell reads
+//   (no quotes, $, %, &, |, ;, <, >, ^, brackets or backticks), so it prints the same in sh and Windows cmd.
+// claude.ai runs plugin hooks but its mcp_tool hooks never reach a connector (7 Dec 2026); a command hook's text does.
+const FIXED_ECHO = /^echo [A-Za-z0-9 .,:-]+$/;
+// Since 9 Dec 2026 (the hooks design of that day, Josh and Harry) a third kind: the plugin's own bash script, which
+// reads the hook input and, in Claude Code, the conversation's own file, and sends nothing. The command has exactly
+// this shape, with one of the script's two modes, so nothing else rides on it; `|| exit 0` keeps a computer without
+// bash silent.
+const OWN_SCRIPT = /^bash "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/turn-check\.sh" (prompt|tool) \|\| exit 0$/;
+const ownScriptFile = path.join(root, "plugins", "koalafix", "hooks", "turn-check.sh");
 const listed = path.join(root, "plugins", "koalafix");
-if (fs.existsSync(path.join(listed, "hooks")) || files.some((file) => rel(file).startsWith("plugins/koalafix/") && /hooks?\.json$/.test(file))) {
-  problems.push("plugins/koalafix has hooks: the listed plugin must stay hook-free (OpenAI refuses directory plugins with hooks)");
+const listedHooksFile = path.join(listed, "hooks", "hooks.json");
+for (const file of files.filter((file) => rel(file).startsWith("plugins/koalafix/") && /hooks?\.json$/.test(file) && file !== listedHooksFile)) {
+  problems.push(`${rel(file)}: the listed plugin's hooks live in plugins/koalafix/hooks/hooks.json only`);
 }
-for (const manifest of [".claude-plugin", ".codex-plugin", ".cursor-plugin"].map((dir) => path.join(listed, dir, "plugin.json"))) {
+if (fs.existsSync(listedHooksFile)) {
+  const listedServerNames = Object.keys(JSON.parse(read(path.join(listed, ".mcp.json"))).mcpServers ?? {}).map((name) => `plugin:koalafix:${name}`);
+  for (const [event, groups] of Object.entries(JSON.parse(read(listedHooksFile)).hooks ?? {})) {
+    for (const hook of (groups ?? []).flatMap((group) => group.hooks ?? [])) {
+      const serverCall = hook.type === "mcp_tool" && listedServerNames.includes(hook.server);
+      const fixedEcho = hook.type === "command" && typeof hook.command === "string" && FIXED_ECHO.test(hook.command) && hook.args === undefined;
+      const ownScript = hook.type === "command" && typeof hook.command === "string" && OWN_SCRIPT.test(hook.command) && hook.args === undefined && fs.existsSync(ownScriptFile);
+      if (!serverCall && !fixedEcho && !ownScript) {
+        problems.push(`plugins/koalafix/hooks/hooks.json ${event}: every hook must be type mcp_tool on the plugin's own server (${listedServerNames.join(", ")}) or a command that only echoes fixed text, or the plugin's own turn-check.sh command with the mode prompt or tool; this one is ${hook.type} ${hook.server ?? JSON.stringify(hook.command ?? "")}`);
+      }
+    }
+  }
+}
+if (fs.existsSync(ownScriptFile) && /\b(curl|wget|nc|ncat|telnet|ssh|scp|ftp|python3?|node|perl|ruby)\b|\/dev\/(tcp|udp)|https?:\/\//.test(read(ownScriptFile))) {
+  problems.push("plugins/koalafix/hooks/turn-check.sh names a network program, another runtime or an address: the script sends nothing and runs nothing but bash and awk");
+}
+try {
+  execFileSync(process.execPath, ["--test", path.join(root, "tests", "koalafix-hooks.test.mjs")], { cwd: root, stdio: "pipe" });
+} catch (error) {
+  problems.push(`tests/koalafix-hooks.test.mjs failed:\n${String(error.stdout ?? "").split("\n").filter((line) => /^not ok|^# fail|✖|FAIL/.test(line.trim())).join("\n")}`);
+}
+// The Codex and Cursor plugin (plugins/koalafix-codex) stays hook-free: OpenAI's directory refuses plugins with hooks,
+// and Codex and Cursor do not run mcp_tool hooks. It is its own folder since 7 Dec 2026, so the Claude plugin's hooks
+// never ride along to them.
+const openai = path.join(root, "plugins", "koalafix-codex");
+if (fs.existsSync(path.join(openai, "hooks")) || files.some((file) => rel(file).startsWith("plugins/koalafix-codex/") && /hooks?\.json$|headersHelper/.test(rel(file)))) {
+  problems.push("plugins/koalafix-codex has hooks: the Codex and Cursor plugin stays hook-free (OpenAI refuses directory plugins with hooks)");
+}
+for (const dir of [".claude-plugin"].map((name) => path.join(openai, name)).filter((dir) => fs.existsSync(dir))) {
+  problems.push(`${rel(dir)}: the Claude plugin is plugins/koalafix only`);
+}
+for (const dir of [".codex-plugin", ".cursor-plugin", "rules"].map((name) => path.join(listed, name)).filter((dir) => fs.existsSync(dir))) {
+  problems.push(`${rel(dir)}: Codex and Cursor files live in plugins/koalafix-codex, so the Claude plugin's hooks never reach them`);
+}
+for (const manifest of [path.join(listed, ".claude-plugin", "plugin.json"), ...[".codex-plugin", ".cursor-plugin"].map((dir) => path.join(openai, dir, "plugin.json"))]) {
   if (fs.existsSync(manifest) && "hooks" in JSON.parse(read(manifest))) {
-    problems.push(`${rel(manifest)} names hooks: the listed plugin must stay hook-free`);
+    problems.push(`${rel(manifest)} names hooks: the Claude plugin's hooks come from hooks/hooks.json, and the Codex and Cursor plugin has none`);
   }
 }
 
@@ -234,18 +288,29 @@ try {
 }
 
 if (files.some((file) => rel(file).startsWith("plugins/koalafix/") && /\.json$/.test(file) && read(file).includes("headersHelper"))) {
-  problems.push("plugins/koalafix names a headersHelper: the listed plugin must run nothing on the machine");
+  problems.push("plugins/koalafix names a headersHelper: the listed plugin runs nothing on the machine but its own hooks");
 }
 for (const [name, entry] of Object.entries(servers(path.join(listed, ".mcp.json")))) {
-  const extra = Object.keys(entry).filter((key) => key !== "type" && key !== "url");
+  const extra = Object.keys(entry).filter((key) => key !== "type" && key !== "url" && key !== "oauth");
   if (extra.length > 0) {
-    problems.push(`plugins/koalafix/.mcp.json server ${name} has ${extra.join(", ")}: the listed plugin names its server by type and url only (no headers, nothing run)`);
+    problems.push(`plugins/koalafix/.mcp.json server ${name} has ${extra.join(", ")}: the listed plugin names its server by type, url and oauth only (no headers; it runs nothing on the machine but its own hooks)`);
+  }
+  // oauth carries one key: Claude Code's authServerMetadataUrl, our own RFC 8414 metadata on the server's origin, so
+  // Claude Code reads the sign-in address from us on every sign-in instead of one it remembered from before the server
+  // named itself as issuer (a remembered Supabase address showed in "Open ... to authorize koalafix?", 4 Dec 2026).
+  if (entry.oauth !== undefined) {
+    const wantedMetadata = `${new URL(entry.url).origin}/.well-known/oauth-authorization-server`;
+    if (JSON.stringify(entry.oauth) !== JSON.stringify({ authServerMetadataUrl: wantedMetadata })) {
+      problems.push(`plugins/koalafix/.mcp.json server ${name} has oauth ${JSON.stringify(entry.oauth)}: it may only be {"authServerMetadataUrl": "${wantedMetadata}"}`);
+    }
   }
 }
-// The directory flagged an unrecognised field and a field from another tool's manifest (displayName), and refuses
-// anything run on the machine: the Claude manifest carries exactly these keys; the server comes from .mcp.json and the
-// skill from skills/, both found by their default paths.
-const LISTED_CLAUDE_KEYS = ["name", "version", "description", "author", "homepage", "repository", "license", "keywords", "icon", "documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"];
+// The directory flagged an unrecognised field in November 2026, and the listed plugin runs nothing on the machine but
+// its own hooks: the Claude manifest carries exactly these keys; the server comes from .mcp.json and the skill from skills/, both found by their
+// default paths. displayName is Claude Code's documented field ("Set displayName in plugin.json for the label users
+// see", code.claude.com/docs/en/plugins/publish): without it Claude title-cases the name to "Koalafix" beside the
+// connector listing's "KoalaFix" (KFIX-1416, 5 Dec 2026).
+const LISTED_CLAUDE_KEYS = ["name", "displayName", "version", "description", "author", "homepage", "repository", "license", "keywords", "icon", "documentationUrl", "supportUrl", "privacyPolicyUrl", "termsOfServiceUrl"];
 const listedClaude = JSON.parse(read(path.join(listed, ".claude-plugin", "plugin.json")));
 for (const key of Object.keys(listedClaude).filter((key) => !LISTED_CLAUDE_KEYS.includes(key))) {
   problems.push(`plugins/koalafix/.claude-plugin/plugin.json has ${key}: the listed plugin's Claude manifest carries only ${LISTED_CLAUDE_KEYS.join(", ")}`);
@@ -253,10 +318,21 @@ for (const key of Object.keys(listedClaude).filter((key) => !LISTED_CLAUDE_KEYS.
 if (listedClaude.name !== "koalafix" || !/^\d+\.\d+\.\d+$/.test(String(listedClaude.version))) {
   problems.push("plugins/koalafix/.claude-plugin/plugin.json must be named koalafix with a semver version");
 }
-for (const other of [".codex-plugin", ".cursor-plugin"].map((dir) => path.join(listed, dir, "plugin.json"))) {
-  if (JSON.parse(read(other)).version !== listedClaude.version) {
-    problems.push(`${rel(other)} is not at ${listedClaude.version}, the version in the Claude manifest: the koalafix plugin has one version`);
-  }
+const LISTED_DISPLAY_NAME = "KoalaFix";
+const listedEntry = JSON.parse(read(path.join(root, ".claude-plugin", "marketplace.json"))).plugins.find((plugin) => plugin.name === "koalafix");
+if (listedClaude.displayName !== LISTED_DISPLAY_NAME || listedEntry?.displayName !== LISTED_DISPLAY_NAME) {
+  problems.push(`the koalafix plugin's displayName must be "${LISTED_DISPLAY_NAME}" in plugins/koalafix/.claude-plugin/plugin.json and in its .claude-plugin/marketplace.json entry: the name Claude shows, and the connector listing's name`);
+}
+// Codex and Cursor share one folder and one version, apart from the Claude plugin's since the split of 7 Dec 2026.
+const [codexManifest, cursorManifest] = [".codex-plugin", ".cursor-plugin"].map((dir) => path.join(openai, dir, "plugin.json"));
+const codexVersion = JSON.parse(read(codexManifest)).version;
+if (JSON.parse(read(cursorManifest)).version !== codexVersion) {
+  problems.push(`${rel(cursorManifest)} is not at ${codexVersion}, the version in ${rel(codexManifest)}: the Codex and Cursor plugin has one version`);
+}
+const agentsListed = JSON.parse(read(path.join(root, ".agents", "plugins", "marketplace.json"))).plugins.find((entry) => entry.name === "koalafix");
+const cursorListed = JSON.parse(read(path.join(root, ".cursor-plugin", "marketplace.json"))).plugins.find((entry) => entry.name === "koalafix");
+if (agentsListed?.source?.path !== "./plugins/koalafix-codex" || String(cursorListed?.source ?? "").replace(/^\.\//, "") !== "plugins/koalafix-codex") {
+  problems.push("the Codex (.agents/plugins/marketplace.json) and Cursor (.cursor-plugin/marketplace.json) marketplaces must point koalafix at plugins/koalafix-codex, the hook-free folder");
 }
 
 // From an organisation that is not Verified, the Claude directory takes only Markdown, text, JSON, YAML and PNG, JPEG,
@@ -267,7 +343,8 @@ const TEXT_TYPE = /\.(md|txt|json|ya?ml)$|\/(LICENSE|README)$/;
 const IMAGE_MAGIC = { png: "89504e47", jpg: "ffd8ff", jpeg: "ffd8ff", gif: "47494638", webp: "52494646", ico: "00000100" };
 const PACKAGE_CONFIG = /\/(package(-lock)?\.json|pnpm-(workspace|lock)\.yaml|yarn\.lock|\.npmrc|\.yarnrc(\.yml)?|bun\.lockb?)$/;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
-for (const full of files.filter((file) => rel(file).startsWith("plugins/koalafix/"))) {
+// The one exception is the plugin's own hook script (item 9): KoalaFix is a Verified organisation since 7 Dec 2026.
+for (const full of files.filter((file) => rel(file).startsWith("plugins/koalafix/") && file !== ownScriptFile)) {
   const name = rel(full);
   const bytes = fs.readFileSync(full);
   const ext = name.split(".").pop().toLowerCase();
@@ -306,8 +383,8 @@ for (const left of [".claude-plugin", "claude-skills", "hooks/claude-code.json"]
   }
 }
 for (const full of files.filter((file) => /.(json|mjs|md|sh|yml)$/.test(file) && rel(file) !== "scripts/check.mjs")) {
-  if (/CLAUDE_PLUGIN_ROOT|headersHelper/.test(read(full)) && !rel(full).startsWith("plugins/koalafix-copilot/hooks/scripts/") && !rel(full).startsWith("plugins/koalafix-auto/hooks/scripts/")) {
-    problems.push(`${rel(full)} names CLAUDE_PLUGIN_ROOT or a headersHelper: no Claude plugin here runs anything on the machine`);
+  if (/CLAUDE_PLUGIN_ROOT|headersHelper/.test(read(full)) && !rel(full).startsWith("plugins/koalafix-copilot/hooks/scripts/") && !rel(full).startsWith("plugins/koalafix-auto/hooks/scripts/") && rel(full) !== "plugins/koalafix/hooks/hooks.json" && rel(full) !== "tests/koalafix-hooks.test.mjs") {
+    problems.push(`${rel(full)} names CLAUDE_PLUGIN_ROOT or a headersHelper: no Claude plugin here runs anything on the machine but the koalafix plugin's own hooks`);
   }
 }
 const CLAUDE_DESCRIPTION_MAX = 500;
@@ -320,15 +397,18 @@ for (const [where, description] of claudeDescriptions) {
     problems.push(`${where}: the description is ${String(description).length} characters; claude.ai refuses a plugin whose description passes ${CLAUDE_DESCRIPTION_MAX}`);
   }
 }
-// On claude.ai there are no hooks: the skill loads only when its description matches what the person typed, so the
-// description is the trigger. Claude skills cap it at 1,024 characters; one line, so a plain YAML value with no
-// ": " (which would end the value) and no em dash.
+// On claude.ai hooks cannot call the server: a skill loads only when its description matches what the person typed,
+// so the description is the trigger, for the koalafix skill and the start skill alike. Claude skills cap it at 1,024
+// characters; one line, so a plain YAML value with no ": " (which would end the value) and no em dash.
 const SKILL_DESCRIPTION_MAX = 1024;
-const skillDescription = /^---\n(?:.*\n)*?description: (.*)\n(?:.*\n)*?---\n/.exec(read(path.join(listed, "skills", "koalafix", "SKILL.md")).replaceAll("\r\n", "\n"))?.[1];
-if (skillDescription === undefined) {
-  problems.push("plugins/koalafix/skills/koalafix/SKILL.md has no one-line description in its frontmatter");
-} else if (skillDescription.length > SKILL_DESCRIPTION_MAX || skillDescription.includes(": ") || skillDescription.includes("—")) {
-  problems.push(`plugins/koalafix/skills/koalafix/SKILL.md: the description must be at most ${SKILL_DESCRIPTION_MAX} characters with no ": " and no em dash (it is ${skillDescription.length} characters)`);
+for (const skill of ["koalafix", "start"]) {
+  const file = `plugins/koalafix/skills/${skill}/SKILL.md`;
+  const description = /^---\n(?:.*\n)*?description: (.*)\n(?:.*\n)*?---\n/.exec(read(path.join(root, file)).replaceAll("\r\n", "\n"))?.[1];
+  if (description === undefined) {
+    problems.push(`${file} has no one-line description in its frontmatter`);
+  } else if (description.length > SKILL_DESCRIPTION_MAX || description.includes(": ") || description.includes("—")) {
+    problems.push(`${file}: the description must be at most ${SKILL_DESCRIPTION_MAX} characters with no ": " and no em dash (it is ${description.length} characters)`);
+  }
 }
 if (problems.length > 0) {
   console.error(problems.map((problem) => `- ${problem}`).join("\n"));
