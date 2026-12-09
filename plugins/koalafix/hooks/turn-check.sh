@@ -2,51 +2,125 @@
 # SPDX-License-Identifier: LicenseRef-KoalaFix-Proprietary
 # Copyright 2026 KoalaFix PTY LTD
 #
-# KoalaFix turn check. It reads the hook input and this conversation's own file on this computer and sends nothing
-# anywhere: no network call, no other program but awk.
-#   turn-check.sh prompt   as a message is sent (UserPromptSubmit): when the last turn left something unsaved (the
-#                          person asked to keep something for the team, stated a team decision, or Claude worked
-#                          something out) it prints one line asking Claude to save it while it answers; when the
-#                          message reads as a question about the team it prints one line asking Claude to search
-#                          KoalaFix first. Otherwise it prints nothing.
-#   turn-check.sh stop     at the end of a turn (Stop): sends Claude back once for an unsaved ask or decision. Not
-#                          wired in hooks.json: holding a turn shows as a hook block, so the plugin uses prompt only.
+# KoalaFix turn check. It reads the hook input and, in Claude Code, this conversation's own file. It sends nothing
+# anywhere and makes no network call; it runs nothing but bash and awk. Where there is no conversation file it keeps
+# one small temp file of fixed words, never the person's words.
+# Two modes, one per hook:
+#   turn-check.sh prompt   as a message is sent (UserPromptSubmit). It reads the message just sent and, where there is
+#                          one, the conversation file, to see whether the last turn asked for a save or worked
+#                          something out, whether a save was made, whether KoalaFix tools are in the conversation
+#                          (only from the conversation file), and whether the new message is a question about the
+#                          team. It may print these lines, and otherwise prints nothing:
+#                          - the last turn asked to keep something for the team, or stated a team decision, and
+#                            nothing was saved: one line asking Claude to save it if it is a work matter;
+#                          - the last turn read or changed things and saved nothing: one line asking Claude to offer
+#                            to save what it worked out, and to save it only if the person says yes;
+#                          - no conversation file, and the message itself asks to keep something for the team or
+#                            states a team decision: one line asking Claude to save it if it is a work matter;
+#                          - the message is a question about the team: one line asking Claude to check KoalaFix first.
+#                          Every line ends by telling Claude to ignore it if the person said not to use KoalaFix.
+#   turn-check.sh tool     after a tool call (PostToolUse). It prints nothing. With a conversation file it leaves at
+#                          once. Without one it reads the tool name (and a file path, if the call has one) from the
+#                          hook input and adds one fixed word to the notes file: saved (a KoalaFix save ran), work
+#                          (another tool ran), or work edit (a file was changed).
+# Two ways of working. In Claude Code the hook input names the conversation file: the prompt mode reads it and the
+# script writes nothing. In Claude chat every hook gets an empty transcript_path, so the prompt mode judges the message
+# itself as it is sent, and the script keeps one small file in /tmp named koalafix-turn-<conversation id>, holding
+# only the fixed words ask look fok saved work edit, so the next message can carry the reminder when nothing was
+# saved. No word of the person is written anywhere.
 # Any failure (no file, no awk, odd input) ends quietly with exit 0. Needs bash 3.2 or later and a POSIX awk; no
 # GNU-only features, so it runs with macOS's own bash and awk. Fixture tests: tests/koalafix-hooks/.
 
-
-IFS= read -r -d '' -t 4 input
+mode=${1:-}
+case "$mode" in prompt|tool) ;; *) exit 0 ;; esac
+# Only the head of the input is read: the keys this script needs come before the long parts (a tool result, the last
+# reply), and a message longer than this is judged by its opening.
+if [ "$mode" = tool ]; then IFS= read -r -d '' -n 6000 -t 3 input; else IFS= read -r -d '' -n 65000 -t 4 input; fi
 [ -n "$input" ] || exit 0
-# Mode: stop (the default), or prompt when it runs as the message is sent. A second word "findings" in stop mode also
-# sends Claude back once when the turn worked something out and saved nothing.
-mode=${1:-stop}
-findings=${2:-}
-prompt=""
-if [ "$mode" = prompt ]; then
-  p=${input#*\"prompt\":\"}
-  [ "$p" != "$input" ] && prompt=${p%%\"*}
-fi
-# Already a bounce from a Stop hook: never bounce twice.
-case "$input" in *'"stop_hook_active":true'*|*'"stop_hook_active": true'*) exit 0 ;; esac
+# The early keys (transcript_path, session_id, tool_name, file_path) are cut from the first 4096 characters only: a
+# cut over the whole input is slow when the key is missing or late in a long message.
+head=${input:0:4096}
 
-# The transcript path, cut out of the JSON with the shell alone.
-rest=${input#*\"transcript_path\"}
-[ "$rest" != "$input" ] || exit 0
-rest=${rest#*\"}
-transcript=${rest%%\"*}
+# The transcript path, cut out of the JSON with the shell alone. nopath is set when the client gave no path at all:
+# claude.ai chat hands every hook "transcript_path":"" (seen on a real account, 9 Dec 2026).
+rest=${head#*\"transcript_path\"}
+transcript=""; nopath=""
+case "$rest" in :\"*|:\ \"*) rest=${rest#*\"}; transcript=${rest%%\"*} ;; esac
 # A Windows path arrives with doubled backslashes inside JSON; some writers also escape the forward slash.
 bs='\'
 transcript=${transcript//"$bs$bs"//}
 transcript=${transcript//"$bs/"//}
-if [ -z "$transcript" ] || [ ! -f "$transcript" ]; then
-  # No session file yet (the first message of a conversation): the prompt mode can still read the message itself.
-  [ "$mode" = prompt ] || exit 0
-  transcript=/dev/null
+[ -n "$transcript" ] || nopath=1
+
+# Where this conversation's notes are kept when there is no conversation file to read: one small file in the temp
+# folder, named by the conversation id, holding only fixed words (ask look fok saved work edit) and never a word of
+# the person. Sets base to its path, or leaves base empty when there is no id, /tmp is not a folder it can write in,
+# or the name is already a link (never follow a link someone else left in a shared /tmp).
+notes() {
+  local r="${head#*\"session_id\"}"
+  base=""
+  case "$r" in :\"*|:\ \"*) ;; *) return 0 ;; esac
+  r=${r#*\"}; r=${r%%\"*}; r=${r//[^A-Za-z0-9_-]/}
+  [ -n "$r" ] && [ -d /tmp ] && [ -w /tmp ] || return 0
+  base=/tmp/koalafix-turn-${r:0:80}
+  if [ -h "$base" ]; then base=""; fi
+}
+
+if [ "$mode" = tool ]; then
+  # After a tool call, and only where there is no conversation file: note that a KoalaFix save ran, that some other
+  # tool ran, or that a file was changed. With a conversation file (Claude Code) this leaves at once.
+  [ -n "$nopath" ] || exit 0
+  notes; [ -n "$base" ] || exit 0
+  name=${head#*\"tool_name\"}
+  case "$name" in :\"*|:\ \"*) ;; *) exit 0 ;; esac
+  name=${name#*\"}; name=${name%%\"*}; last=${name##*__}
+  shopt -s nocasematch 2>/dev/null
+  # Which calls are KoalaFix. A connector whose name holds koalafix: all of its tools, and remember or save is a save.
+  # A connector named only by an id could be any server, so only the tool names that are KoalaFix own count, and
+  # of those only remember is a save; its other tools are ordinary work.
+  ours=""
+  case "$name" in
+    mcp__*koalafix*__*) ours=1 ;;
+    mcp__[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*__*)
+      case "$last" in remember|recall|settle|docs_read|docs_search) ours=1 ;; esac ;;
+  esac
+  if [ -n "$ours" ]; then
+    case "$last" in remember|save) printf ' saved' >> "$base" ;; esac
+    exit 0
+  fi 2>/dev/null
+  # Client housekeeping, and anything that reads or writes the memory Claude keeps for itself, is not work.
+  case "$name" in skill|toolsearch|tool_search|todowrite|askuserquestion|exitplanmode|enterplanmode|conversation_search|recent_chats|*memory*) exit 0 ;; esac
+  path=${head#*\"file_path\":\"}
+  if [ "$path" != "$head" ]; then
+    path=${path%%\"*}
+    case "$path" in */memory/*|*"$bs"memory"$bs"*) exit 0 ;; esac
+  fi
+  case "$name" in
+    edit|write|multiedit|notebookedit|create_file|str_replace|str_replace_based_edit_tool) printf ' work edit' >> "$base" ;;
+    *) printf ' work' >> "$base" ;;
+  esac 2>/dev/null
+  exit 0
+fi
+
+# From here on the mode is prompt: the message just sent.
+prompt=""
+kmode=prompt
+if [ -n "$nopath" ]; then
+  # No conversation file at all: the message itself is what is read, by awk from the input.
+  kmode=input
+else
+  # A conversation file: only the opening of the message is needed (the team-question check reads 600 characters), and
+  # only that much goes to awk, so a long message never makes awk fail to start.
+  case "$head" in
+    *\"prompt\":\"*) p=${input#*\"prompt\":\"}; prompt=${p:0:600}; prompt=${prompt%%\"*} ;;
+  esac
+  # No session file yet (the first message of a conversation): the message itself can still be read.
+  [ -f "$transcript" ] || transcript=/dev/null
 fi
 command -v awk >/dev/null 2>&1 || exit 0
 
 check() {
-  KFX_MODE="$mode" KFX_FINDINGS="$findings" KFX_PROMPT="$prompt" awk '
+  KFX_MODE="$kmode" KFX_PROMPT="$prompt" awk '
   # A JSON string, read from just after its opening quote: returns the text, leaves what follows it in JREST.
   # A line break becomes " | " (a sentence end), a curly or escaped apostrophe a plain one.
   function jstr(s,    out, c, h) {
@@ -176,6 +250,8 @@ check() {
   }
 
   {
+    # No conversation file: what is read here is the hook input itself, and the END block judges its message.
+    if (ENVIRON["KFX_MODE"] == "input") { buf = buf " " $0; next }
     # Is there a KoalaFix remember tool in this session at all? Any row that names one says so: the request rows list
     # the tools. With none (not connected, not signed in to the app) there is nothing to send Claude back to.
     if (!tools && index($0, "__remember")) {
@@ -221,49 +297,77 @@ check() {
     }
   }
   END {
-    if (ENVIRON["KFX_MODE"] == "prompt") {
-      # As a message is sent: the turn to judge is the last one that got an answer (the new message may or may not be
-      # in the file yet).
-      out = ""
-      if (last && !hasA) { tt = ptext; ss = psaved; ww = pwork; ee = pedit; have = phas } else { tt = text; ss = saved; ww = work; ee = edited; have = (last > 0) }
-      kind = "none"; said = ""
-      if (have && tools && !ss) {
-        v = classify(tt)
-        if (v != "ok") { kind = "ask"; said = substr(v, 8) }
-        else if (isfinding(tt, ww, ee)) kind = "finding"
-      }
-      print kind "|" (isteamq(ENVIRON["KFX_PROMPT"]) ? "recall" : "-") "|" said
+    if (ENVIRON["KFX_MODE"] == "input") {
+      # The message as it is sent: is it an ask or a decision, a team question, something to look into, and may a
+      # finding from it be saved at all (not private life, not a secret, not told to leave it).
+      p = index(buf, "\"prompt\":\""); q = 10
+      if (!p) { p = index(buf, "\"prompt\": \""); q = 11 }
+      if (!p) { print "none|-|0|0|"; exit }
+      t = jstr(substr(buf, p + q, 30000))
+      if (t ~ /^ *</) { print "none|-|0|0|"; exit }
+      v = classify(t)
+      print (v == "ok" ? "none" : "ask") "|" (isteamq(t) ? "recall" : "-") "|" isfinding(t, 1, 0) "|" isfinding(t, 1, 1) "|" (v == "ok" ? "" : substr(v, 8))
       exit
     }
-    if (!last || saved || !tools) { print "ok"; exit }
-    v = classify(text)
-    if (v == "ok" && ENVIRON["KFX_FINDINGS"] == "findings" && isfinding(text, work, edited)) v = "finding"
-    print v
+    # With a conversation file, as a message is sent: the turn to judge is the last one that got an answer (the new
+    # message may or may not be in the file yet).
+    if (last && !hasA) { tt = ptext; ss = psaved; ww = pwork; ee = pedit; have = phas } else { tt = text; ss = saved; ww = work; ee = edited; have = (last > 0) }
+    kind = "none"; said = ""
+    if (have && tools && !ss) {
+      v = classify(tt)
+      if (v != "ok") { kind = "ask"; said = substr(v, 8) }
+      else if (isfinding(tt, ww, ee)) kind = "finding"
+    }
+    print kind "|" (isteamq(ENVIRON["KFX_PROMPT"]) ? "recall" : "-") "|" said
   }
-  ' "$transcript" 2>/dev/null
+  ' "$1" 2>/dev/null
 }
 
-verdict=$(check) || exit 0
-if [ "$mode" = prompt ]; then
-  kind=${verdict%%|*}; rest=${verdict#*|}; said=${rest#*|}
-  case "$kind" in ask) printf 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision (%s), and nothing was saved to KoalaFix. Save it now with the KoalaFix remember tool while you answer this message, and tell them in one line what you saved. A work matter belongs to the team even when they say my (my standup, my on-call week, my deploy). Only if it is about their private life, is about how you should answer, or is already in KoalaFix, ignore this line.\n' "$said" ;; esac
-  case "$kind" in finding) printf '%s\n' 'KoalaFix: in your last turn you read or changed things for this person and saved nothing to KoalaFix. If that turn worked out something that was not written down before (a cause, a count, how something really behaves, a change now made), save that one thing with the KoalaFix remember tool as a finding while you answer this message, and tell the person in one line what you saved. A number you counted or worked out, a mismatch you found and a change you made to a file all count. Only if that turn just read something back and learned nothing new, ignore this line.' ;; esac
-  case "$rest" in recall\|*) printf '%s\n' 'KoalaFix: this message reads as a question about the team and its work. Search KoalaFix with the recall tool before you answer, even if your own memory seems to hold the answer: a teammate may have changed it.' ;; esac
+# The lines the prompt mode can print. Each ends by telling Claude to ignore it if the person said not to use KoalaFix.
+RECALL='KoalaFix: this message reads as a question about the team and its work. Check KoalaFix with the recall tool before you answer, because a teammate may have changed what your own memory holds. Ignore this line if it is a general question, or if the person told you not to use KoalaFix.'
+FOUND="KoalaFix: your last turn read or changed things for this person and nothing was saved to KoalaFix. If it worked out something new about their team's work (a cause, a count, how something really behaves, a change now made), end your answer with one line offering to save it to KoalaFix, and save it with the remember tool only if they say yes. Ignore this line if that turn learned nothing new, was a general question, or if they told you not to use or save to KoalaFix."
+
+if [ "$kmode" = input ]; then
+  # No conversation file. The message is judged as it is sent, and what the last turn left is read from the notes.
+  printf '%s' "$input" | check - | {
+    IFS= read -r verdict || exit 0
+    kind=${verdict%%|*}; rest=${verdict#*|}
+    recall=${rest%%|*}; rest=${rest#*|}
+    look=${rest%%|*}; rest=${rest#*|}
+    fok=${rest%%|*}; said=${rest#*|}
+    notes
+    if [ -n "$base" ]; then
+      left=""
+      [ -f "$base" ] && IFS= read -r left < "$base"
+      left=" $left "
+      case "$left" in
+        *" saved "*) ;;
+        *" ask "*) printf '%s\n' 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision, and nothing was saved to KoalaFix. If it is a work matter for their team, save it now with the KoalaFix remember tool while you answer this message (load the tool first if it needs loading), and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.' ;;
+        *" work "*)
+          case "$left" in *" fok "*)
+            case "$left" in *" edit "*|*" look "*) printf '%s\n' "$FOUND" ;; esac ;;
+          esac ;;
+      esac
+      now=""
+      [ "$kind" = ask ] && now="ask"
+      [ "$look" = 1 ] && now="$now look"
+      [ "$fok" = 1 ] && now="$now fok"
+      printf '%s' "$now" > "$base"
+    fi 2>/dev/null
+    case "$kind" in ask) printf 'KoalaFix: this message asks you to keep something for their team, or states a team decision (%s). If it is a work matter for their team, save it to KoalaFix with the remember tool as you answer (load the tool first if it needs loading), as well as in your own memory, and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;; esac
+    case "$recall" in recall) printf '%s\n' "$RECALL" ;; esac
+  }
   exit 0
 fi
-case "$verdict" in bounce\ *|finding) ;; *) exit 0 ;; esac
-# The transcript file is written a moment behind the conversation, so a save made at the very end of the turn may
-# not be in it yet. Look once more before sending Claude back.
-sleep 0.3 2>/dev/null || sleep 1
-verdict=$(check) || exit 0
-case "$verdict" in
-  bounce\ *)
-    said=${verdict#bounce }
-    # The sentence is letters, digits, spaces, colons, slashes and apostrophes only by now, so it is safe inside the JSON string.
-    printf '{"decision":"block","reason":"KoalaFix save check: the last message asks to keep something for the team, or states a team decision (%s), and no KoalaFix save was made in this turn. Save it now with the KoalaFix remember tool (load it first if it needs loading), then tell the person in one line what you saved. A work matter belongs to the team even when they say my (my standup, my on-call week, my deploy). Only if it is about their private life (family, health, a private appointment, their tastes), is about how you should answer, or is already in KoalaFix: save nothing, do not mention this check, and end your turn."}\n' "$said"
-    ;;
-  finding)
-    printf '%s\n' '{"decision":"block","reason":"KoalaFix save check: this turn read or changed things for the person and saved nothing to KoalaFix. If it worked out something that was not written down before (a cause, a count, how something really behaves, a change now made), save that one thing now with the KoalaFix remember tool as a finding, then tell the person in one line what you saved. If it only read something back, or found nothing new, save nothing, do not mention this check, and end your turn."}'
-    ;;
-esac
+
+# A conversation file (Claude Code): what the last turn left is read from it, and nothing is written.
+check "$transcript" | {
+  IFS= read -r verdict || exit 0
+  kind=${verdict%%|*}; rest=${verdict#*|}; said=${rest#*|}
+  case "$kind" in
+    ask) printf 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision (%s), and nothing was saved to KoalaFix. If it is a work matter for their team, save it now with the KoalaFix remember tool while you answer this message, and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;;
+    finding) printf '%s\n' "$FOUND" ;;
+  esac
+  case "$rest" in recall\|*) printf '%s\n' "$RECALL" ;; esac
+}
 exit 0

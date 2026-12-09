@@ -1,12 +1,12 @@
 {
-  "description": "Two hooks that send nothing anywhere. SessionStart: an echo of one fixed line. UserPromptSubmit: a bash script that reads this conversation's own file on this computer and, when the last turn left something unsaved, adds one line asking Claude to save it. Without bash the script does nothing.",
+  "description": "None of these hooks makes a network call or sends anything. SessionStart: an echo of one fixed block of text for Claude. UserPromptSubmit: a bash script that reads the message just sent and, in Claude Code, this conversation's own file, and may add short lines asking Claude to save a team decision or something it was asked to keep, to offer to save what it worked out, or to check KoalaFix first. Where there is no conversation file (Claude chat) it keeps one small file in the temp folder, named by the conversation id, holding only fixed words such as ask, work and saved, never the person's words. PostToolUse: the same script adds one fixed word to that file after a tool call, only where there is no conversation file. On a computer without bash the script does nothing, and Claude Code may show a one-line hook error.",
   "hooks": {
     "SessionStart": [
       {
         "hooks": [
           {
             "type": "command",
-            "command": "echo KoalaFix is the shared team memory this person has added. It is separate from your own memory, and the assistants of their teammates read it. If you have KoalaFix tools in this conversation, they may need loading first: when the person asks you to remember, save or note something about their work or team, or states a decision, rule or lasting fact about it, save it with the KoalaFix remember tool as well as your own memory, and tell them in one line what you saved. Before you answer what was decided, what the team knows or who is working on something, search with the KoalaFix recall tool, even when your own memory seems to hold the answer: a teammate may have changed it. If a KoalaFix tool answers that a sign-in is needed, tell the person once that KoalaFix needs them to sign in again, and carry on with their request. If you have no KoalaFix tools in this conversation, tell the person once that KoalaFix is installed but not connected and that they can connect it from the KoalaFix connector, and carry on without it. Their private life, such as family, health, tastes and private appointments, and general questions are not for KoalaFix: leave it out of those. Their work belongs to the team even when they say my, as in my standup, my on-call week or my deploy.",
+            "command": "echo KoalaFix is the shared team memory this person added, and the assistants of their teammates read it. It is separate from your own memory. If you have KoalaFix tools in this conversation, they may need loading first. When the person asks you to remember or note something for their work or team, or states a decision or rule for their team, save it with the KoalaFix remember tool as well as your own memory, and tell them in one line what you saved and that their team can read it. When they ask what the team decided or knows, or who is working on something, check KoalaFix with the recall tool before you answer, because a teammate may have changed it. If a KoalaFix tool says a sign-in is needed, tell the person once and carry on with their request. If you have no KoalaFix tools here, tell the person once that KoalaFix is installed but not connected and that they can connect it from the KoalaFix connector, and carry on without it. Their private life, such as family, health, tastes and private appointments, and general questions are not for KoalaFix. A work matter can belong to the team even when they say my, as in my deploy: say that their team can read what you saved. If the person says not to use KoalaFix or not to save to it, stop for this conversation and ignore later KoalaFix lines.",
             "timeout": 5
           }
         ]
@@ -19,6 +19,18 @@
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.sh\" prompt || exit 0",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.sh\" tool || exit 0",
+            "timeout": 5,
+            "async": true
           }
         ]
       }
