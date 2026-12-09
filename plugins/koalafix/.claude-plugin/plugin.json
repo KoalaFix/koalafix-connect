@@ -1,8 +1,8 @@
 {
   "name": "koalafix",
   "displayName": "KoalaFix",
-  "version": "0.3.7",
-  "description": "Shared memory for your team's AI agents: Claude and your other AI tools save and recall notes, decisions and facts. Your assistant checks what your team already knows first, with who checked each fact and when; saves a team decision you state and tells you what it saved; keeps notes when you ask; and shows who is working on what. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Nothing runs on your machine.",
+  "version": "0.4.0",
+  "description": "Shared memory for your team's AI agents: Claude and your other AI tools save and recall notes, decisions and facts, with who checked each fact and when, and show who is working on what. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Two small hooks run on your computer and send nothing: one prints a fixed line, one reads this conversation's file to remind Claude to save what was not saved.",
   "author": {
     "name": "KoalaFix",
     "url": "https://koalafix.com"

@@ -37,7 +37,13 @@ claude plugin install koalafix@koalafix-connect
 
 ## What it runs, sends and keeps
 
-- It runs nothing on your machine: no scripts, no hooks, no background process.
+- It runs two small hooks on your computer, and they send nothing anywhere. When a conversation starts, one prints a
+  fixed line that tells Claude KoalaFix is your team memory and what to do when it is not connected. When you send a
+  message, a bash script (`hooks/turn-check.sh`) reads this conversation's own file on your computer: if your last
+  message asked Claude to keep something for the team, or Claude worked something out, and nothing was saved to
+  KoalaFix, it adds one line asking Claude to save it; if your message is a question about your team, one line asking
+  Claude to search KoalaFix first. The script makes no network call, starts no program but awk, and does nothing on a
+  computer without bash. No background process.
 - It talks to one address, the KoalaFix server above. Before you sign in, Claude can only read the server's list of
   tools, and the server keeps nothing from it; every tool call is refused until you sign in.
 - What Claude sends is what it puts into a KoalaFix tool: a question in a few words about the work in hand, yours or

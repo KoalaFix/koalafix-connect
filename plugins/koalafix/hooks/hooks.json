@@ -1,0 +1,27 @@
+{
+  "description": "Two hooks that send nothing anywhere. SessionStart: an echo of one fixed line. UserPromptSubmit: a bash script that reads this conversation's own file on this computer and, when the last turn left something unsaved, adds one line asking Claude to save it. Without bash the script does nothing.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo KoalaFix is the shared team memory this person has added. It is separate from your own memory, and the assistants of their teammates read it. If you have KoalaFix tools in this conversation, they may need loading first: when the person asks you to remember, save or note something about their work or team, or states a decision, rule or lasting fact about it, save it with the KoalaFix remember tool as well as your own memory, and tell them in one line what you saved. Before you answer what was decided, what the team knows or who is working on something, search with the KoalaFix recall tool, even when your own memory seems to hold the answer: a teammate may have changed it. If a KoalaFix tool answers that a sign-in is needed, tell the person once that KoalaFix needs them to sign in again, and carry on with their request. If you have no KoalaFix tools in this conversation, tell the person once that KoalaFix is installed but not connected and that they can connect it from the KoalaFix connector, and carry on without it. Their private life, such as family, health, tastes and private appointments, and general questions are not for KoalaFix: leave it out of those. Their work belongs to the team even when they say my, as in my standup, my on-call week or my deploy.",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.sh\" prompt || exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
