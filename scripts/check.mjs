@@ -34,6 +34,9 @@
 //    file in /tmp per conversation, holding only fixed words, never any words of the person. The command has one exact
 //    shape, with the mode prompt or tool; the script names no network program, other runtime or address; and its
 //    fixture tests pass (tests/koalafix-hooks.test.mjs).
+// 10. server.json, the official MCP Registry entry that GitHub's MCP Registry copies, names this repository (GitHub
+//     refused 0.1.0, which named none), a plain x.y.z version and exactly the koalafix plugin's server, and the README
+//     shown beside it gives that server's address (scripts/registry-entry.mjs, whose tests pass).
 // Exits 1 and names each problem.
 
 import { execFileSync } from "node:child_process";
@@ -43,6 +46,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { copyProblems } from "./copies.mjs";
 import { HOOK_FILES, text } from "./hook-configs.mjs";
+import { readmeProblems, registryEntryProblems } from "./registry-entry.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const scripts = path.join(root, "plugins", "koalafix-auto", "hooks", "scripts");
@@ -265,6 +269,22 @@ try {
   execFileSync(process.execPath, ["--test", path.join(root, "tests", "antigravity.test.mjs")], { cwd: root, stdio: "pipe" });
 } catch (error) {
   problems.push(`tests/antigravity.test.mjs failed:\n${String(error.stdout ?? "").split("\n").filter((line) => /^not ok|^# fail|✖/.test(line.trim())).join("\n")}`);
+}
+
+// server.json is this repository's entry in the official MCP Registry, which GitHub's MCP Registry and other
+// directories copy: it names this repository (GitHub refused 0.1.0, which named none), a plain x.y.z version and the
+// koalafix plugin's one server, and the README shown beside it gives that server's address (scripts/registry-entry.mjs).
+const [registryServerUrl] = Object.values(servers(path.join(listed, ".mcp.json"))).map((entry) => entry.url);
+if (fs.existsSync(path.join(root, "server.json"))) {
+  problems.push(...registryEntryProblems(JSON.parse(read(path.join(root, "server.json"))), registryServerUrl));
+} else {
+  problems.push("server.json is missing: it is this repository's entry in the official MCP Registry");
+}
+problems.push(...readmeProblems(fs.existsSync(path.join(root, "README.md")) ? read(path.join(root, "README.md")) : "", registryServerUrl));
+try {
+  execFileSync(process.execPath, ["--test", path.join(root, "tests", "registry-entry.test.mjs")], { cwd: root, stdio: "pipe" });
+} catch (error) {
+  problems.push(`tests/registry-entry.test.mjs failed:\n${String(error.stdout ?? "").split("\n").filter((line) => /^not ok|^# fail|✖/.test(line.trim())).join("\n")}`);
 }
 
 if (files.some((file) => rel(file).startsWith("plugins/koalafix/") && /\.json$/.test(file) && read(file).includes("headersHelper"))) {
