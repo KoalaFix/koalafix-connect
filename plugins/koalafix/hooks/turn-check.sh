@@ -334,7 +334,7 @@ check() {
 }
 
 # The lines the prompt mode can print. Each ends by telling Claude to ignore it if the person said not to use KoalaFix.
-RECALL='KoalaFix: this message reads as a question about the team and its work. Check KoalaFix with the recall tool before you answer, because a teammate may have changed what your own memory holds. Ignore this line if it is a general question, or if the person told you not to use KoalaFix.'
+RECALL='KoalaFix: this message reads as a question about the team and its work. Check KoalaFix with the recall tool before you answer. Ignore this line if it is a general question, or if the person told you not to use KoalaFix.'
 FOUND="KoalaFix: your last turn read or changed things for this person and nothing was saved to KoalaFix. If it worked out something new about their team's work (a cause, a count, how something really behaves, a change now made), end your answer with one line offering to save it to KoalaFix, and save it with the remember tool only if they say yes. Ignore this line if that turn learned nothing new, was a general question, or if they told you not to use or save to KoalaFix."
 
 if [ "$kmode" = input ]; then
