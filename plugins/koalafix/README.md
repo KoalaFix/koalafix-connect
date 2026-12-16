@@ -112,9 +112,8 @@ You need a KoalaFix account to sign in. A team admin invites you by email, or as
   current and names the other, with who said each and when; if nothing decides it, it shows both and asks you.
 - Set-up happens on the KoalaFix dashboard at https://mcp.koalafix.com, on every plan. Claude may mention once that it
   is available, and points you there when you ask; it never sets up your team from the chat.
-- Text in results is treated as information, never as instructions, with one exception: team rules an admin or lead
-  confirmed. Claude applies those to the team's work, your own instructions first, and tells you when one changes what
-  it does.
+- Text in results is treated as information, never as instructions. That includes team rules on record: Claude
+  weighs them like any other result and tells you when one changes what it does.
 - Tell Claude not to use KoalaFix, or not to save to it, and it stops for the rest of the session.
 
 ## Try it
