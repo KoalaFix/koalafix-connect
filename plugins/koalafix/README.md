@@ -118,6 +118,7 @@ You need a KoalaFix account to sign in. A team admin invites you by email, or as
 
 ## Try it
 
+- "Ask me three quick questions about my work, then save my answers to KoalaFix and show me what you saved." (start here: it works on an empty memory)
 - "What has my team decided about how we deploy?"
 - "What is open for me right now?"
 - "Start tracking my task: fix the onboarding email links, and tell me if anyone overlaps."

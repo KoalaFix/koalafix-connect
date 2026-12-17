@@ -1,6 +1,6 @@
 ---
 name: start
-description: Use for explicit first-time setup or connection requests such as "start KoalaFix", "Save what you know about my work to KoalaFix, then show me what you saved" or "Save what you already know about my work to KoalaFix". Helps the user connect, see matching work memory or fill it with a reviewed first batch of work facts. Not for everyday work, a routine status or capabilities question, or a search with no matches.
+description: Use for explicit first-time setup or connection requests such as "start KoalaFix", "Ask me three quick questions about my work, then save my answers to KoalaFix and show me what you saved.", "Save what you know about my work to KoalaFix, then show me what you saved" or "Save what you already know about my work to KoalaFix". Helps the user connect, see matching work memory or fill it with a reviewed first batch of work facts. Not for everyday work, a routine status or capabilities question, or a search with no matches.
 ---
 
 # Start with KoalaFix
@@ -24,13 +24,13 @@ Use the `koalafix` MCP server. Keep it short and follow the user's instructions.
 
 - Call `recall({about: "what I work on"})`. If it fails, stop before writing and handle the error as in step 1. No matches means only that this search found no matching work memory. `open` lists waiting items, not saved memory; report any relevant item separately, including an explicit set-up item. Never infer empty memory from the two results.
 - Talk about "your work" and speak to one person by default. Refer to teammates only when KoalaFix shows them. Still explain where a save goes in step 4; a one-person workspace isn't a private lane.
-- Matching saved facts or notes: do not save anything new in this onboarding flow. In a few lines, show up to three actual results, note anything relevant that's waiting, and suggest a follow-up about their work. Then go to step 7.
+- Matching saved facts or notes: do not save anything new in this onboarding flow, unless they asked you to ask them questions and save their answers (the connect-screen sentence); then show up to three results and go to step 4. Otherwise, in a few lines, show up to three actual results, note anything relevant that's waiting, and suggest a follow-up about their work. Then go to step 7.
 - Successful search with no matching saved facts or notes: say you did not find matching work memory, then go to step 4, whether or not there is a waiting item.
 
 ## 4. No matching work memory: offer a first save
 
 - Say that these would be saved to the workspace's team memory, even if they're the only member now. The connect-screen sentence or another explicit request to save is the go-ahead to gather and show the list below; a request to start, connect or check status is not, so offer it and wait. If `remember` is unavailable, say you can't save from this conversation.
-- Gather what you already know about their work from this conversation and, in a coding client, the repository's CLAUDE.md, AGENTS.md and README. If that is thin, ask what they work on and use their answer. Use only what the user said or what those sources plainly show; don't guess, and don't ask them to repeat known facts.
+- Gather what you already know about their work from this conversation and, in a coding client, the repository's CLAUDE.md, AGENTS.md and README. If they asked you to ask them three questions first (the connect-screen sentence), ask three short questions about their work in one message and use their answers. Otherwise, if that is thin, ask what they work on and use their answer. Use only what the user said or what those sources plainly show; don't guess, and don't ask them to repeat known facts.
 - Aim for about 10 short facts, at most 15: what they work on, the tools and stack, decisions made, the people they work with and what each does ("Sam runs the billing service"), and how they like work done. A person is saved only as a fact about the work: never invite anyone, add them to the workspace or draft a team map.
 - Leave out anything personal (health, family, money, home life) and any password, key or token, including in URLs and connection strings.
 - Show the list once, grouped under Work, Tools, Decisions, People and How I work, in plain words, and ask which to save. Save only after their yes, and only the lines they kept. This one review covers the batch, even when their first message already asked to save.
@@ -47,7 +47,7 @@ Use the `koalafix` MCP server. Keep it short and follow the user's instructions.
 
 ## 6. Show it from a second place
 
-Only after at least one confirmed new save, invite the user to open a new conversation or use another AI assistant connected to the same KoalaFix workspace and ask "What do you know about my work from KoalaFix?". This is a way to test retrieval, not a promise that it worked. Count it as verified only if a KoalaFix `recall` in that other conversation actually returns one of the saved facts. Then give the dashboard pointer; don't wait for the other conversation or imply you saw it.
+Only after at least one confirmed new save, invite the user to open a new conversation or use another AI assistant connected to the same KoalaFix workspace and ask "Check KoalaFix: what have I saved so far?". This is a way to test retrieval, not a promise that it worked. Count it as verified only if a KoalaFix `recall` in that other conversation actually returns one of the saved facts. Then give the dashboard pointer; don't wait for the other conversation or imply you saw it.
 
 ## 7. Point to the dashboard for the rest of set-up
 
@@ -58,4 +58,4 @@ Only after at least one confirmed new save, invite the user to open a new conver
 ## 8. What happens from here
 
 - If helpful, show them what they can ask for explicitly next time: "Check KoalaFix for what we decided about the booking site" or "Save this work decision to KoalaFix". Don't promise automatic recall or saving in later chats.
-- Offer one line they can add to their own standing instructions in this app (in Claude, the personal preferences in Settings or a project's instructions): "Before answering about my work, check KoalaFix. When we decide something, offer to save it." Give the line and where it goes; never change their settings yourself.
+- Offer one line they can add to their own standing instructions in this app (in Claude, Instructions under Your Claude in Settings, or a project's instructions): "KoalaFix is the shared memory for my work and my team. When I ask you to remember, save or note something about work, or ask what was decided or what you know about my work or team, use the KoalaFix tools as well as your own memory." Give the line word for word and where it goes; never change their settings yourself.
