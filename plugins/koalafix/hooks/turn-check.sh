@@ -20,7 +20,7 @@
 #                          Every line ends by telling Claude to ignore it if the person said not to use KoalaFix.
 #   turn-check.sh tool     after a tool call (PostToolUse). It prints nothing. With a conversation file it leaves at
 #                          once. Without one it reads the tool name (and a file path, if the call has one) from the
-#                          hook input and adds one fixed word to the notes file: saved (a KoalaFix save ran), work
+#                          hook input and adds one or two fixed words to the notes file: saved (a KoalaFix save ran), work
 #                          (another tool ran), or work edit (a file was changed).
 # Two ways of working. In Claude Code the hook input names the conversation file: the prompt mode reads it and the
 # script writes nothing. In Claude chat every hook gets an empty transcript_path, so the prompt mode judges the message
@@ -350,7 +350,7 @@ if [ "$kmode" = input ]; then
       left=" $left "
       case "$left" in
         *" saved "*) ;;
-        *" ask "*) printf '%s\n' 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision, and nothing was saved to KoalaFix. If it is a work matter for their team, save it now with the KoalaFix remember tool while you answer this message (load the tool first if it needs loading), and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.' ;;
+        *" ask "*) printf '%s\n' 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision, and nothing was saved to KoalaFix. If it is a work matter for their team, save it now with the KoalaFix remember tool while you answer this message (load the tool first if it needs loading), and tell them in one line what you saved and who can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.' ;;
         *" work "*)
           case "$left" in *" fok "*)
             case "$left" in *" edit "*|*" look "*) printf '%s\n' "$FOUND" ;; esac ;;
@@ -362,7 +362,7 @@ if [ "$kmode" = input ]; then
       [ "$fok" = 1 ] && now="$now fok"
       printf '%s' "$now" > "$base"
     fi 2>/dev/null
-    case "$kind" in ask) printf 'KoalaFix: this message asks you to keep something for their team, or states a team decision (%s). If it is a work matter for their team, save it to KoalaFix with the remember tool as you answer (load the tool first if it needs loading), as well as in your own memory, and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;; esac
+    case "$kind" in ask) printf 'KoalaFix: this message asks you to keep something for their team, or states a team decision (%s). If it is a work matter for their team, save it to KoalaFix with the remember tool as you answer (load the tool first if it needs loading), as well as in your own memory, and tell them in one line what you saved and who can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;; esac
   }
   exit 0
 fi
@@ -372,7 +372,7 @@ check "$transcript" | {
   IFS= read -r verdict || exit 0
   kind=${verdict%%|*}; rest=${verdict#*|}; said=${rest#*|}
   case "$kind" in
-    ask) printf 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision (%s), and nothing was saved to KoalaFix. If it is a work matter for their team, save it now with the KoalaFix remember tool while you answer this message, and tell them in one line what you saved and that their team can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;;
+    ask) printf 'KoalaFix: in your last turn the person asked you to keep something for their team, or stated a team decision (%s), and nothing was saved to KoalaFix. If it is a work matter for their team, save it now with the KoalaFix remember tool while you answer this message, and tell them in one line what you saved and who can read it. A work matter can belong to the team even when they say my, as in my on-call week. Ignore this line if it is about their private life or how you should answer, if it is already in KoalaFix, or if they told you not to use or save to KoalaFix.\n' "$said" ;;
     finding) printf '%s\n' "$FOUND" ;;
   esac
 }

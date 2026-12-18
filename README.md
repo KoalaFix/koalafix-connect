@@ -35,14 +35,15 @@ other client, and older Claude Code releases, are under [Install](#install).
 - The `koalafix` plugins contain no tokens and no telemetry. The Codex and Cursor one (`plugins/koalafix-codex`) has
   no scripts and no hooks. The Claude one has hooks since 0.4.0, and they make no network call themselves. A
   reminder can lead Claude to save a note with the KoalaFix remember tool, and that save sends the note to the KoalaFix
-  server, where your team can read it. The hooks add no one else's text. In Claude Code they run on your computer; in Claude chat they run in Anthropic's own sandbox for the
+  server, where your team can read it, or only you when it is saved as a private note. The hooks add no one else's text: only fixed text and a short excerpt of your own message. In Claude Code they run on your computer; in Claude chat they run in Anthropic's own sandbox for the
   conversation. When a conversation starts, an echo of one fixed block of text for Claude. When you send a message, a
   bash script (`hooks/turn-check.sh`, bash and awk only) reads that message and, in Claude Code, the conversation's own
-  file, only to see whether the last turn asked for a save or worked something out, whether a save was made, whether
+  file, to see whether the last turn asked for a save or worked something out, whether a save was made and whether
   KoalaFix tools are in the conversation, and may add a short
-  reminder line for Claude. After each tool call the same script runs again: only where there is no conversation file
-  (Claude chat), it adds one fixed word to one small file in the temp folder (`/tmp`), named by the conversation id, holding only fixed words such as ask, work and saved,
-  never your words.
+  reminder line for Claude. After each tool call the same script runs again, in the background: it reads the tool's
+  name and a file path, if the call has one, and only where there is no conversation file (Claude chat) it adds one
+  or two fixed words to one small file in the temp folder (`/tmp`), named by the conversation id, holding only the
+  fixed words ask, look, fok, saved, work and edit, never your words. `plugins/koalafix/README.md` has the full detail.
 - For Claude there is one plugin, `koalafix`: the server, the skills and those hooks. It is the plugin the Claude
   directory lists, and it works in chat, Cowork and Claude Code alike.
 - Anyone can sign up. To join a team that already uses KoalaFix, open the invite link your team sent and sign up from
@@ -216,7 +217,7 @@ GitHub Copilot, hooks make it automatic (Claude's hooks only add reminders and m
 | Gemini CLI (not supported for now: not yet verified on production) | this repository's Gemini CLI extension | SessionStart, BeforeAgent, AfterAgent, SessionEnd |
 | GitHub Copilot: CLI, the Copilot app, VS Code (hooks in preview there) | `koalafix-copilot` plugin, through `hooks/scripts/copilot.mjs` | sessionStart, userPromptTransformed (the recall goes after your prompt in what the model receives), agentStop, sessionEnd |
 | Copilot cloud agent, JetBrains, Visual Studio | none: the cloud agent runs only repository hook files and has no credential; JetBrains and Visual Studio run no Copilot hooks | the server's instructions; the cloud agent connects with a token |
-| Claude (claude.ai, desktop and mobile chat, Cowork, Claude Code) | `koalafix` plugin: an echo of one fixed block of text, and `hooks/turn-check.sh` (bash and awk; does nothing where there is no bash). None sends anything. In Claude Code they run on your computer; in Claude chat, in Anthropic's sandbox | SessionStart (the text), UserPromptSubmit (a reminder to save what the last turn left unsaved or to offer to save what it worked out, and to check KoalaFix first on a question about the team), PostToolUse (Claude chat only: one fixed word in a temp file). Measured in Claude Code only, 9 Dec 2026 |
+| Claude (claude.ai, desktop and mobile chat, Cowork, Claude Code) | `koalafix` plugin: an echo of one fixed block of text, and `hooks/turn-check.sh` (bash and awk; does nothing where there is no bash). None sends anything. In Claude Code they run on your computer; in Claude chat, in Anthropic's sandbox | SessionStart (the text), UserPromptSubmit (a reminder to save what the last turn left unsaved or to offer to save what it worked out), PostToolUse (runs after every tool call; Claude chat only: one or two fixed words in a temp file). Measured in Claude Code only, 9 Dec 2026 |
 | ChatGPT | none: the ChatGPT plugin has no hooks | the server's instructions and the skill carry the routine |
 | OpenCode | none from here: `koalafix init` writes its compaction plugin and an AGENTS.md block | |
 
