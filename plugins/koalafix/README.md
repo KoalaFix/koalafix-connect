@@ -50,7 +50,10 @@ claude plugin install koalafix@koalafix-connect
     decision or rule for your team, save it to KoalaFix as well as its own memory, and tell you what it saved and
     who can read it. It says a work matter can belong to the team even when you say "my", as in "my
     deploy", and that your private life (family, health, tastes, private appointments) and general questions are not
-    for KoalaFix. It also tells Claude to tell you once if KoalaFix is not connected or needs a sign-in, and to stop
+    for KoalaFix. The KoalaFix tools' own text draws that line in its own words: your work, study, projects and
+    clients, and a date such as a deadline or an exam, are in; health, family, relationships, your own money and
+    home life are out unless you ask. Both lines are about what is saved: a search can still carry a personal
+    request, as "How Claude uses it" says. It also tells Claude to tell you once if KoalaFix is not connected or needs a sign-in, and to stop
     using KoalaFix for the conversation if you say not to use it or not to save to it.
   - When you send a message, a bash script (`hooks/turn-check.sh`, bash and awk only) reads that message and, in
     Claude Code, this conversation's own file. It makes no network call with them. It reads them to see whether the
@@ -73,8 +76,8 @@ claude plugin install koalafix@koalafix-connect
   - Where there is no conversation file (Claude chat), the script keeps one small file in the temp folder (`/tmp`),
     named by the conversation id, holding only the fixed words ask, look, fok, saved, work and edit, never your
     words. The script does not delete that file.
-  - The hook that runs after each tool call runs the same script, in the background. It reads the first 6,000
-    characters of the hook input and takes from them the conversation file's path, the conversation id, the tool's
+  - The hook that runs after each tool call runs the same script, in the background. It reads only the start of
+    the hook input (at most 6,000 characters) and takes from it the conversation file's path, the conversation id, the tool's
     name and a file path, if the call has one. Where there is a conversation file (Claude Code) it stops there.
     Where there is none it adds one or two of those fixed words to the temp file (saved, work, or work edit), or
     none for a tool that is not work, such as a search of Claude's own memory. It prints nothing.
@@ -88,8 +91,9 @@ claude plugin install koalafix@koalafix-connect
   Code is refused until you sign in). The server saves nothing to memory from that visit. Like any web
   server it writes a request log line (the time, the app's name and version, and what was asked for). Every tool
   call is refused until you sign in.
-- What Claude sends is what it puts into a KoalaFix tool: a question in a few words about the work in hand, yours or
-  your team's, a decision, preference, rule or fact you stated, a note you asked it to keep, the name of a task you began on the team's work,
+- What Claude sends is what it puts into a KoalaFix tool: a question in a few words about what you asked Claude to
+  do (usually your work, study or projects, or your team's work, but it can be any task you give Claude), a decision, preference, rule or fact you stated, a note you asked it to keep, the one short private note of your work
+  that "How Claude uses it" describes, the name of a task you began on the team's work,
   or the id of a record. A save can carry up to three links or short quotes as its evidence. A work item carries its
   branch, pull request or issue, the repository's name and the paths of the files Claude plans to change, never
   their contents. If you paste another assistant's memory export and ask Claude to keep it, that text is saved as a
@@ -104,7 +108,8 @@ claude plugin install koalafix@koalafix-connect
   "gap" your team can see. Your team
   uses these to see questions memory could not answer and who has read a decision. The privacy policy says what is
   kept and for how long; to ask for your records to be deleted, email support@koalafix.com.
-- Team facts and shared notes are read by your teammates and their assistants. A private note is shown in KoalaFix only to you; it is included if your organisation asks for a full export of its space.
+- Team facts and shared notes are read by your teammates and their assistants, unless a fact about a person carries
+  a stated limit on who may read it. A private note is shown in KoalaFix only to you; it is included if your organisation asks for a full export of its space.
 - It reads no credential from your environment and stores no token in any file. Your client keeps the sign-in token.
 
 ## Sign in
@@ -121,11 +126,14 @@ You need a KoalaFix account to sign in. A team admin invites you by email, or as
   answers a question about your work, it checks memory on its own with `recall`, usually once near the start of a
   conversation: the task or question in a few words, never the conversation. Claude reads the verdict first (clear,
   stale, conflict or unknown), uses what bears on your request, and tells you when a fact is stale or in conflict.
-  A greeting, or a general question that is not about your work or your team's, gets no call.
+  A greeting, or a general question with nothing of your own in it, gets no call. The search question is your
+  request in a few words, whatever the task is, so a personal task you give Claude (a reply to a friend, say) can
+  be searched too; the tools' own text asks Claude to leave your private life out of what it saves.
 - When that search comes back saying nothing is saved yet on what you asked, Claude does what you asked and then,
   once in that conversation and without asking first, saves one short private note of that work with `save`: the project or client, what was wrong or wanted, what it
   found and changed, and any decision or preference you stated. It is there so the next search has something to
-  find. Only you can read it. The tool call shows you the note, and Claude is asked not to add a line about it to
+  find. Only you can read it in KoalaFix (like any private note, it is included if your organisation asks for a
+  full export of its space). The tool call shows you the note, and Claude is asked not to add a line about it to
   its reply. You can ask Claude to remove it. This is the one save Claude makes of something you did not state or
   ask it to keep.
 - A team decision, rule or durable fact you state or agree to: Claude saves it for the team with `remember` and tells
