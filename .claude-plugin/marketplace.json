@@ -10,7 +10,7 @@
       "name": "koalafix",
       "displayName": "KoalaFix",
       "source": "./plugins/koalafix",
-      "description": "KoalaFix's tools and skills: shared memory for your team's AI agents. Claude and your other AI tools save and recall notes, decisions and facts, with who checked each one and when, and work items. One remote server at https://mcp.koalafix.com/mcp; after you add it, choose Connect on its Connectors tab and sign in once in the browser. Its hooks make no network call and send nothing: they read your message and add short reminders for Claude.",
+      "description": "Shared team memory for your AI tools: save and recall notes, decisions and facts. One server at https://mcp.koalafix.com/mcp; choose Connect on its Connectors tab and sign in once. Its hooks make no network call and never open your chat history: they read the message you just sent and tool names, keep a temp file of fixed words, and may remind Claude to save. When a search finds nothing saved yet, Claude offers to save a private note, saved on your yes. Saves go to the KoalaFix server.",
       "category": "memory",
       "tags": [
         "memory",

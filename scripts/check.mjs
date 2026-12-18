@@ -30,10 +30,10 @@
 //    Markdown (.md), text, JSON, YAML, or a real PNG, JPEG, GIF, WebP or ICO, judged by name and content; UTF-8, no
 //    NUL, no #!, no package config. The directory refused 0.2.1 for a clean UTF-8 .mdc rule, so the extension counts.
 // 9. Since 9 Dec 2026 the listed plugin may also run its own bash script, hooks/turn-check.sh, which sends nothing
-//    (it narrows items 5 and 8 for that one file). Where the client gives hooks no conversation file it keeps one small
-//    file in /tmp per conversation, holding only fixed words, never any words of the person. The command has one exact
-//    shape, with the mode prompt or tool; the script names no network program, other runtime or address; and its
-//    fixture tests pass (tests/koalafix-hooks.test.mjs).
+//    (it narrows items 5 and 8 for that one file). The script reads hook input and keeps one small file in /tmp per
+//    conversation that holds only fixed words. The command has one exact shape, with the mode prompt or tool. The
+//    script names no conversation file, network program, other runtime or address, and its fixture tests pass
+//    (tests/koalafix-hooks.test.mjs).
 // 10. server.json, the official MCP Registry entry that GitHub's MCP Registry copies, names this repository (GitHub
 //     refused 0.1.0, which named none), a plain x.y.z version and exactly the koalafix plugin's server, and the README
 //     shown beside it gives that server's address (scripts/registry-entry.mjs, whose tests pass).
@@ -172,7 +172,7 @@ for (const full of files.filter((file) => /\.(json|mjs|js|md|mdc|sh|txt|toml)$|S
 // claude.ai runs plugin hooks but its mcp_tool hooks never reach a connector (7 Dec 2026); a command hook's text does.
 const FIXED_ECHO = /^echo [A-Za-z0-9 .,:-]+$/;
 // Since 9 Dec 2026 (the hooks design of that day, Josh and Harry) a third kind: the plugin's own bash script, which
-// reads the hook input and, in Claude Code, the conversation's own file, and sends nothing. The command has exactly
+// reads the hook input and its fixed-word notes, and sends nothing. The command has exactly
 // this shape, with one of the script's two modes, so nothing else rides on it; `|| exit 0` keeps a computer without
 // bash silent.
 const OWN_SCRIPT = /^bash "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/turn-check\.sh" (prompt|tool) \|\| exit 0$/;
@@ -197,6 +197,9 @@ if (fs.existsSync(listedHooksFile)) {
 }
 if (fs.existsSync(ownScriptFile) && /\b(curl|wget|nc|ncat|telnet|ssh|scp|ftp|python3?|node|perl|ruby)\b|\/dev\/(tcp|udp)|https?:\/\//.test(read(ownScriptFile))) {
   problems.push("plugins/koalafix/hooks/turn-check.sh names a network program, another runtime or an address: the script sends nothing and runs nothing but bash and awk");
+}
+if (fs.existsSync(ownScriptFile) && /transcript/i.test(read(ownScriptFile))) {
+  problems.push('plugins/koalafix/hooks/turn-check.sh contains "transcript": the script must ignore conversation files');
 }
 try {
   execFileSync(process.execPath, ["--test", path.join(root, "tests", "koalafix-hooks.test.mjs")], { cwd: root, stdio: "pipe" });

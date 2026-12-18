@@ -3,8 +3,8 @@
 
 // Copies the KoalaFix hook scripts from a KoalaFix/kalibrate checkout into plugins/koalafix-auto/hooks/scripts, so the
 // Codex and Cursor hooks (plugins/koalafix-auto) and the Gemini CLI extension run the same fail-open hooks `koalafix init`
-// installs, in --user mode, and the Copilot plugin carries an exact copy. Claude has no hooks, so nothing here is a Claude
-// plugin. Run it after the hooks change in kalibrate:
+// installs, in --user mode, and the Copilot plugin carries an exact copy. The Claude plugin's own hooks live in
+// plugins/koalafix/hooks and are not copied from kalibrate, so nothing here is a Claude plugin. Run it after the hooks change in kalibrate:
 //   node scripts/sync-hooks.mjs <path to a KoalaFix/kalibrate checkout>
 // It copies every .mjs in packages/adapters/claude-code/src/hooks (kalibrate keeps them there, headers.mjs and the
 // Claude Code-only scripts included, so the copies stay exact), removes scripts that no longer exist there, rewrites the
