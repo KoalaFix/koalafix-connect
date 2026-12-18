@@ -27,7 +27,7 @@ Use the `koalafix` MCP server. Keep it short and follow the user's instructions.
 - Matching saved facts or notes: do not save anything new in this onboarding flow. In a few lines, show up to three actual results, note anything relevant that's waiting, and suggest a follow-up about their work. Then go to step 7.
 - Successful search with no matching saved facts or notes: say you did not find matching work memory, then go to step 4, whether or not there is a waiting item.
 <!-- claude-plugin-only -->
-- In Claude, the `recall` tool's own description can ask for one short private note of the work just done when a search finds nothing. This flow has done no work yet, so save nothing on that account: the first save here is the reviewed list in step 4.
+- In Claude, a `recall` result that says nothing is saved yet is followed by an offer to save a note of the work just done. This flow has done no work yet: the offer here is the reviewed list in step 4, and nothing is saved before the user's yes.
 <!-- /claude-plugin-only -->
 
 ## 4. No matching work memory: offer a first save
