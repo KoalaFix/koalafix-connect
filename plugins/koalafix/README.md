@@ -80,7 +80,10 @@ claude plugin install koalafix@koalafix-connect
     the hook input (at most 6,000 characters) and takes from it the conversation file's path, the conversation id, the tool's
     name and a file path, if the call has one. Where there is a conversation file (Claude Code) it stops there.
     Where there is none it adds one or two of those fixed words to the temp file (saved, work, or work edit), or
-    none for a tool that is not work, such as a search of Claude's own memory. It prints nothing.
+    none for a tool that is not work, such as a search of Claude's own memory. It prints nothing. A save is a call
+    to `remember` or `save` on a connector whose name holds koalafix, or on one listed only by an id, which is how
+    Claude chat lists every connector; a tool of that name on another such connector counts too, and then one
+    reminder is not sent.
   - Each hook is one short command with a five-second limit, and nothing stays running after it. On a computer
     without bash the script does nothing.
   - To stop the hooks, disable or remove the KoalaFix plugin. In Claude Code, `/hooks` lists them. Telling Claude not to

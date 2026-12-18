@@ -172,16 +172,20 @@ wantnot "the last-turn line quotes nothing: no sentence is kept" "(remember" "$l
 asked=$(send w3 "who owns billing?")
 wantnot "a team question gets no check-first line" "$ASKQ" "$asked"
 
-# --- tool mode: a connector named by an id counts as KoalaFix only for the tool names KoalaFix has, and only its
-# remember is a save; a connector whose name holds koalafix keeps remember and save as saves, its other tools nothing
+# --- tool mode: a connector named by an id counts as KoalaFix only for the tool names KoalaFix has, and its
+# remember and save are saves (save since 0.4.6: a person's own note is saved with it, and left uncounted the next
+# message asked for a second, team save); a connector whose name holds koalafix keeps both, its other tools nothing
 UUID=mcp__178e0227-86af-47a4-9ee4-5cf03ae6d7a4
 send u1 "We decided that every Larkspur hotfix needs two reviewers from now on" > /dev/null
 used u1 "${UUID}__remember" '"content":"x"'
 want "id connector: remember is a save" "" "$(send u1 "thanks")"
 send u2 "We decided that every Larkspur hotfix needs two reviewers from now on" > /dev/null
 used u2 "${UUID}__save" '"content":"x"'
-want "id connector: save is not a save" "$LATER" "$(send u2 "thanks")"
-for t in open share verify work save; do
+want "id connector: save is a save" "" "$(send u2 "thanks")"
+send u2b "Remember that my exam is on 4 June" > /dev/null
+used u2b "${UUID}__save" '"content":"x"'
+wantnot "id connector: a private save is not followed by a line asking for a team save" "$LATER" "$(send u2b "thanks")"
+for t in open share verify work; do
   send "u3$t" "why did the Acme ticket get reopened? look into it" > /dev/null
   used "u3$t" "${UUID}__$t" '"q":"x"'
   want "id connector: $t is ordinary work" "$FOUND" "$(send "u3$t" "thanks")"
