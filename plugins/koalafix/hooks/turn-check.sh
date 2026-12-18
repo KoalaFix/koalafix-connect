@@ -75,13 +75,17 @@ if [ "$mode" = tool ]; then
   name=${name#*\"}; name=${name%%\"*}; last=${name##*__}
   shopt -s nocasematch 2>/dev/null
   # Which calls are KoalaFix. A connector whose name holds koalafix: all of its tools, and remember or save is a save.
-  # A connector named only by an id could be any server, so only the tool names that are KoalaFix own count, and
-  # of those only remember is a save; its other tools are ordinary work.
+  # A connector named only by an id could be any server, so only these tool names count as KoalaFix there:
+  # remember, recall, save, settle and the two docs tools. remember and save are saves, as they are where there is
+  # a conversation file. claude.ai names every connector by an id, and a person's own note is saved with save:
+  # left uncounted (until 0.4.6), the next message asked for a second save, to the team, of a note already saved as
+  # private. A tool named save on some other id connector now counts too: the cost is one reminder not sent. Its
+  # open, share, verify and work stay ordinary work.
   ours=""
   case "$name" in
     mcp__*koalafix*__*) ours=1 ;;
     mcp__[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*__*)
-      case "$last" in remember|recall|settle|docs_read|docs_search) ours=1 ;; esac ;;
+      case "$last" in remember|recall|save|settle|docs_read|docs_search) ours=1 ;; esac ;;
   esac
   if [ -n "$ours" ]; then
     case "$last" in remember|save) printf ' saved' >> "$base" ;; esac
