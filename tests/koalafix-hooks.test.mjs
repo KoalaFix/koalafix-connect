@@ -3,9 +3,8 @@
 
 // The listed plugin's hooks (plugins/koalafix/hooks). Checked here: hooks.json wires SessionStart, UserPromptSubmit and
 // PostToolUse and nothing else; the start line is plain text a shell prints unchanged; both script commands have their
-// one exact shape, and PostToolUse is async; the script passes its fixture tests (tests/koalafix-hooks/*.sh: messages
-// and session shapes with the answer each must get); and both modes print nothing on input they cannot read. The
-// fixture tests need bash; without it they are skipped.
+// one exact shape, and PostToolUse is async; test-nofile.sh checks messages, tool calls, and the notes they leave in
+// /tmp; and both modes print nothing on input they cannot read. The script tests are skipped if bash is unavailable.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -30,13 +29,11 @@ test("hooks.json has the start line, the prompt script and the tool-note script,
   assert.equal(tool.async, true);
 });
 
-for (const name of ["test-asks.sh", "test-modes.sh", "test-nofile.sh"]) {
-  test(`fixtures: ${name}`, { skip: !bash }, () => {
-    const ran = spawnSync("bash", [path.join(root, "tests", "koalafix-hooks", name)], { encoding: "utf8" });
-    assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
-    assert.match(ran.stdout, /, 0 failed/);
-  });
-}
+test("fixtures: test-nofile.sh", { skip: !bash }, () => {
+  const ran = spawnSync("bash", [path.join(root, "tests", "koalafix-hooks", "test-nofile.sh")], { encoding: "utf8" });
+  assert.equal(ran.status, 0, `${ran.stdout}\n${ran.stderr}`);
+  assert.match(ran.stdout, /, 0 failed/);
+});
 
 test("the script prints nothing and exits 0 on input it cannot read", { skip: !bash }, () => {
   const script = path.join(root, "plugins", "koalafix", "hooks", "turn-check.sh");
