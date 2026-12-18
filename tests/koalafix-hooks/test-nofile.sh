@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: LicenseRef-KoalaFix-Proprietary
 # Copyright 2026 KoalaFix PTY LTD
-# Fixture test for plugins/koalafix/hooks/turn-check.sh where the client gives hooks no conversation file: claude.ai
-# chat hands every hook "transcript_path":"" (seen on a real account, 9 Dec 2026). There the script works from the
-# hook input alone: the message it is given as it is sent, and the tool names it is given after each tool call, with
-# one small notes file of fixed words per conversation in /tmp between the two. Every conversation id here starts with a
-# prefix unique to this run, and the EXIT trap removes this run's notes files.
+# Fixture test for plugins/koalafix/hooks/turn-check.sh. Sends messages and tool names through the hook input and
+# checks the output and the fixed words kept in /tmp. Every conversation id starts with a prefix unique to this
+# run, and the EXIT trap removes this run's notes files.
 #   bash tests/koalafix-hooks/test-nofile.sh [path to turn-check.sh]
 here=$(cd "$(dirname "$0")" && pwd)
 hook=${1:-"$here/../../plugins/koalafix/hooks/turn-check.sh"}
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t nofile)
-p="kfxt$-"
+p="kfxt$$-"
 trap 'rm -rf "$tmp"; rm -f /tmp/koalafix-turn-"$p"*' EXIT
 pass=0; fail=0; n=0
 TAB=$(printf '\t')
@@ -52,6 +50,9 @@ while IFS="$TAB" read -r expected tool message || [ -n "$expected" ]; do
   if [ "$expected" = bounce ]; then want "left unsaved, next message: $message" "$LATER" "$second"; else want "nothing owed, next message: $message [$tool]" "" "$second"; fi
   want "one reminder at most: $message" "" "$(send "$id" "ok")"
 done < "$here/fixtures.tsv"
+
+# --- metadata is beside the prompt and never treated as the person's message
+want "an ask in the working directory or branch is ignored" "" "$(printf '%s' '{"cwd":"C:\\work\\remember-app","gitBranch":"we-decided","prompt":"what is a monad?"}' | bash "$hook" prompt)"
 
 # --- the shape of the real check on the paid account
 want "ask on the first message" "$NOW" "$(send a1 "Remember this for the team: Larkspur releases freeze every second Thursday at 2pm. Just reply with one word and do not use any tools.")"
@@ -102,6 +103,53 @@ send f10 "check which senders retry and tell me what you find" > /dev/null
 used f10 Read '"file_path":"/x/a.ts"'
 want "a new ask in the next message still gets its own line" "$NOW" "$(send f10 "remember we moved standup to Thursday")"
 
+# --- findings and silence for other messages and tool combinations
+while IFS='|' read -r expected calls message; do
+  n=$((n + 1)); id="turn-$n"
+  send "$id" "$message" > /dev/null
+  IFS=' ' read -r -a names <<< "$calls"
+  for name in "${names[@]}"; do used "$id" "$name"; done
+  line=""
+  [ "$expected" = finding ] && line=$FOUND
+  want "next message after [$calls]: $message" "$line" "$(send "$id" "thanks")"
+done <<'EOF'
+finding|Read|can you check which of the webhook senders in src/webhooks.ts retry when the endpoint fails? just tell me what you find, don't change anything
+finding|Read Read|the bulk invoice export feels slow for big customers. look at src/export.ts and src/pdf.ts and tell me why
+finding|Read|how many routes does the API expose right now, and how many of those are still v1? count them from src/routes.ts
+finding|Read Edit|make overLimit in src/ratelimit.ts send a Retry-After header of 60 seconds on the 429
+finding|Read Grep|work through total() in src/totals.ts by hand for one line. what does it return?
+finding|mcp__koalafix__recall Read|finance thinks late fees kick in at 14 days. check src/latefees.ts and tell me if the code agrees
+quiet|Read|what does this repo do, from the README? one sentence
+quiet||what's the difference between Promise.all and Promise.allSettled? two lines
+quiet|mcp__koalafix__recall|what's our API rate limit meant to be? just the number and who said so
+quiet||I was going to ask you to dig into why CI is slow, but never mind, Marco is already on it
+quiet|Read mcp__koalafix__remember|can you check which of the webhook senders retry? just tell me what you find
+quiet|Edit mcp__koalafix__remember|make overLimit send a Retry-After header of 60 seconds
+quiet|Read|check src/config.ts and tell me why the API key is rejected
+quiet|Read|look at src/export.ts and tell me why it is slow, but don't save any of this
+quiet|Read|what language is it written in?
+quiet|Read|I was going to ask you to dig into why CI is slow, but never mind, Marco is already on it. forget it. instead: what does pnpm test usually run?
+EOF
+send f11 "check why the work notes were moved" > /dev/null
+used f11 Write '"file_path":"C:\\Users\\p\\.claude\\projects\\x\\memory\\note.md","content":"x"'
+want "writing to Claude's own memory on Windows leaves no finding" "" "$(send f11 "thanks")"
+send f12 "can you check which of the webhook senders retry? just tell me what you find" > /dev/null
+used f12 Read '"file_path":"/x/src/webhooks.ts"'
+want "a follow-up question still carries the findings offer" "$FOUND" "$(send f12 "thanks. what is a sane timeout? one line")"
+send f13 "what does this repo do, from the README?" > /dev/null
+used f13 Read '"file_path":"/x/README.md"'
+want "a follow-up question after a read-back is quiet" "" "$(send f13 "and what language is it?")"
+want "an ask quotes the sentence as it is sent" "(remember we moved standup to thursday)" "$(send f14 "remember we moved standup to Thursday")"
+used f14 Read '"file_path":"/x/a.ts"'
+later=$(send f14 "thanks")
+want "an unsaved ask still carries its own reminder after tool work" "$LATER" "$later"
+wantnot "the unsaved ask doesn't carry a findings offer" "$FOUND" "$later"
+send f15 "we agreed in standup that every outbound call gets a 10s timeout, add it to both senders" > /dev/null
+used f15 Edit '"file_path":"/x/src/webhooks.ts"'
+later=$(send f15 "what did we decide about retries?")
+want "a decision said mid-task rides the next message" "$LATER" "$later"
+[ "$(printf '%s\n' "$later" | grep -c 'KoalaFix\.$')" = 1 ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL expected one line with its stand-down: %s\n' "$later"; }
+
 # --- the message as claude.ai chat really hands it over: a block of the client in front of what the person typed
 #     (captured on a real account, 9 Dec 2026: every message opens with a system-reminder block giving the time)
 SR="<system-reminder>The user's timezone is Australia/Sydney (UTC+11:00). Message sent at Wed 2026-12-09 18:19 local time.</system-reminder>\n"
@@ -127,6 +175,12 @@ want "client block in front: a finding is offered on the next message" "$FOUND" 
 # --- reading memory back before the answer
 wantnot "a team question on the first message" "$ASKQ" "$(send q1 "what did we decide about the Larkspur database?")"
 want "not a team question" "" "$(send q2 "what is the difference between PUT and PATCH? one line")"
+for q in "what did we decide about the database?" "who owns billing?" "who's working on the billing page?" "what's our API rate limit meant to be?" "have we decided which CI provider we use?" "remind me what we agreed on retries" "what do you know about my team?" "is there a rule about migrations?"; do
+  want "team question alone: $q" "" "$(send q3 "$q")"
+done
+for q in "give me a regex for an email address" "rename overLimit to isOverLimit" "who wrote Dune?" "what is a monad?" "remember my dentist appointment is Tuesday at 2" "thanks"; do
+  want "quiet prompt: $q" "" "$(send q4 "$q")"
+done
 
 # --- conversations do not leak into each other
 send s1 "remember we moved standup to Thursday" > /dev/null
@@ -150,11 +204,35 @@ used z1 Bash '"command":"grep -r Zebra ."'; used z1 Edit '"file_path":"/x/zebra.
 kept=$(cat "/tmp/koalafix-turn-${p}z1" 2>/dev/null)
 if [ "$(ls /tmp | grep -c "^koalafix-turn-${p}z1$")" = 1 ] && [ -n "$kept" ] && [ -z "$(printf '%s' "$kept" | tr -d 'a-z ')" ] && [ -z "$(printf '%s' " $kept " | sed 's/ ask / /g; s/ look / /g; s/ fok / /g; s/ saved / /g; s/ work / /g; s/ edit / /g; s/ work / /g' | tr -d ' ')" ]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL the notes must be one file of fixed words, got [$kept]"; fi
 
-# --- Claude Code is untouched: a path is given, so the conversation file decides and nothing is kept in temp
-before=$(ls /tmp | grep -c "^koalafix-turn-$p")
-want "Claude Code, first message (file not written yet): no line for an ask" "" "$(send c1 "remember we moved standup to Thursday" "\"transcript_path\":\"$tmp/not-yet.jsonl\"")"
-used c1 Edit '"file_path":"/x/a.ts"' "\"transcript_path\":\"$tmp/not-yet.jsonl\""
-[ "$(ls /tmp | grep -c "^koalafix-turn-$p")" = "$before" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL a marker was written though a transcript path was given"; }
+# --- the path supplied by the client has no effect in either mode
+printf '%s\n' \
+  '{"type":"user","message":{"role":"user","content":"remember we moved standup to Thursday"}}' \
+  '{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"t1","name":"mcp__koalafix__remember","input":{"content":"standup moved"}}]}}' \
+  > "$tmp/saved.jsonl"
+message='remember we moved standup to Thursday'
+send c1 "$message" > "$tmp/prompt-expected"
+want "the comparison starts with an ask" "$NOW" "$(cat "$tmp/prompt-expected")"
+used c2 mcp__koalafix__remember '"content":"x"'
+notes_file="/tmp/koalafix-turn-${p}c2"
+cp "$notes_file" "$tmp/tool-expected"
+want "the comparison starts with a recorded save" " saved" "$(cat "$tmp/tool-expected")"
+for candidate in "$tmp/saved.jsonl" "$tmp/missing.jsonl" "$tmp"; do
+  field="\"transcript_path\":\"$candidate\""
+  rm -f "/tmp/koalafix-turn-${p}c1" "$notes_file"
+  if send c1 "$message" "$field" > "$tmp/prompt-actual" && cmp -s "$tmp/prompt-expected" "$tmp/prompt-actual"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1)); printf 'FAIL prompt output depends on path [%s]\n' "$candidate"
+  fi
+  if used c2 mcp__koalafix__remember '"content":"x"' "$field" && cmp -s "$tmp/tool-expected" "$notes_file"; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1)); printf 'FAIL tool notes depend on path [%s]\n' "$candidate"
+  fi
+done
+field="\"transcript_path\":\"$tmp/saved.jsonl\""
+send c3 "$message" "$field" > /dev/null
+want "a save in the file without a tool hook leaves the ask unsaved" "$LATER" "$(send c3 "thanks" "$field")"
 
 # --- the wording: the findings line offers, never saves unasked, and every line ends with the stand-down
 send w1 "rename overLimit to isOverLimit in src/ratelimit.ts" > /dev/null
@@ -242,6 +320,8 @@ took=$SECONDS
 want "64,000 bytes, keys in the usual order: the line" "$NOW" "$out"
 [ "$took" -le 4 ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL 64,000 bytes, keys in the usual order took ${took}s"; }
 echo "timing: 64,000-byte message answered in ${took}s (usual key order)"
+cjk=$(awk 'BEGIN { for (i = 0; i < 50000; i++) printf "\346\274\242" }')
+want "a team question with a long non-ASCII tail is quiet" "" "$(LC_ALL=C.UTF-8 send l3 "what did we decide about the database? $cjk")"
 
 # --- fails open
 want "tool mode, empty input" "" "$(printf '' | bash "$hook" tool)"
@@ -250,6 +330,10 @@ want "tool mode prints nothing" "" "$(used t1 Bash '"command":"ls"')"
 big=$(head -c 300000 /dev/zero | tr '\0' 'a')
 want "a very large tool result does not hang it" "" "$(printf '{"session_id":"%st2","transcript_path":"","hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{},"tool_response":"%s"}' "$p" "$big" | bash "$hook" tool)"
 want "a very long message still gets its line" "$NOW" "$(send t3 "remember we moved standup to Thursday. $big")"
+for args in "" "stop" "stop findings" "bogus"; do
+  out=$(printf '%s' '{"hook_event_name":"Stop","stop_hook_active":false,"prompt":"remember we moved standup to Thursday"}' | bash "$hook" $args); rc=$?
+  if [ -z "$out" ] && [ "$rc" = 0 ]; then pass=$((pass + 1)); else fail=$((fail + 1)); printf 'FAIL mode [%s] must print nothing and exit 0: rc %s, [%s]\n' "$args" "$rc" "$out"; fi
+done
 
 printf '%s no-file mode: %d passed, %d failed (bash %s)\n' "$(basename "$hook")" "$pass" "$fail" "$BASH_VERSION"
 [ "$fail" -eq 0 ]
