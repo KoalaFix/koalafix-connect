@@ -44,7 +44,8 @@ claude plugin install koalafix@koalafix-connect
   it is saved as a private note. The hooks add no
   one else's text: only fixed text, and in a reminder a short excerpt of your own message (lower case, most
   punctuation removed, at most 150 characters). In Claude Code they run on your computer. In Claude chat they run in Anthropic's
-  own sandbox for your conversation, not on your computer.
+  own sandbox for your conversation, not on your computer. They never open the conversation's file or read an earlier
+  message: only the message you just sent and the name of each tool call.
   - When a conversation starts, one prints a fixed block of text (it is in `hooks/hooks.json`) telling Claude that
     KoalaFix is your team memory: when you ask it to remember or note something for your work or team, or state a
     decision or rule for your team, save it to KoalaFix as well as its own memory, and tell you what it saved and
@@ -55,31 +56,30 @@ claude plugin install koalafix@koalafix-connect
     home life are out unless you ask. Both lines are about what is saved: a search can still carry a personal
     request, as "How Claude uses it" says. It also tells Claude to tell you once if KoalaFix is not connected or needs a sign-in, and to stop
     using KoalaFix for the conversation if you say not to use it or not to save to it.
-  - When you send a message, a bash script (`hooks/turn-check.sh`, bash and awk only) reads that message and, in
-    Claude Code, this conversation's own file. It makes no network call with them. It reads them to see whether the
-    last turn asked for a save or worked something out, whether a save was made, whether KoalaFix tools are in the
-    conversation, and whether the new message is a question about your team (that last check changes nothing today).
-    Then it may add a short line for Claude:
-    - If your last message asked Claude to remember, note or keep something, or stated a decision (such as "we
-      decided", "I've decided" or "from now on"), and nothing was saved to KoalaFix: a line asking Claude to save it
-      if it is a work matter for your team, and to tell you what it saved and who can read it. The script
-      matches words; it cannot tell whether the matter is the team's, so the line leaves that to Claude and says a
-      work matter can belong to the team even when you say "my". The script skips a sentence that uses common
-      private-life words (such as doctor, birthday or "my wife") or common words for a secret (such as password, API
-      key or token). That is a word match and it can miss, so the line also tells Claude to ignore it for anything
-      about your private life, and the skill tells Claude never to save a password, key or token.
-    - If Claude's last turn read or changed things for you and saved nothing: a line asking Claude to offer to save
-      anything new it worked out, and to save it only if you say yes.
-    - In Claude chat a message that itself asks Claude to remember something or states a decision gets the save line
-      at once.
+  - When you send a message, a bash script (`hooks/turn-check.sh`, bash and awk only) reads that message. It makes
+    no network call with it, and it does not open the conversation's file or any earlier message. From the message,
+    and from its small notes file of fixed words (below), it works out whether this message or the last one asked
+    for a save or stated a decision, whether a save was made since, whether the last turn used tools or changed a
+    file, and whether the new message is a question about your team (that last check changes nothing today). Then
+    it may add a short line for Claude:
+    - If the message you just sent asks Claude to remember, note or keep something, or states a decision (such as
+      "we decided", "I've decided" or "from now on"): a line asking Claude to save it if it is a work matter for
+      your team, and to tell you what it saved and who can read it. If no save follows, your next message carries
+      that line once more, without the excerpt. The script matches words; it cannot tell whether the matter is the
+      team's, so the line leaves that to Claude and says a work matter can belong to the team even when you say
+      "my". The script skips a sentence that uses common private-life words (such as doctor, birthday or "my
+      wife") or common words for a secret (such as password, API key or token). That is a word match and it can
+      miss, so the line also tells Claude to ignore it for anything about your private life, and the skill tells
+      Claude never to save a password, key or token.
+    - If Claude's last turn used tools or changed a file for you and saved nothing: a line asking Claude to offer
+      to save anything new it worked out, and to save it only if you say yes.
     Every line tells Claude to ignore it if you told it not to use KoalaFix.
-  - Where there is no conversation file (Claude chat), the script keeps one small file in the temp folder (`/tmp`),
-    named by the conversation id, holding only the fixed words ask, look, fok, saved, work and edit, never your
-    words. The script does not delete that file.
+  - The script keeps one small notes file in the temp folder (`/tmp`), named by the conversation id, holding only
+    the fixed words ask, look, fok, saved, work and edit, never your words. In Claude Code that file is on your
+    computer; in Claude chat it is in the conversation's sandbox. The script does not delete it.
   - The hook that runs after each tool call runs the same script, in the background. It reads only the start of
-    the hook input (at most 6,000 characters) and takes from it the conversation file's path, the conversation id, the tool's
-    name and a file path, if the call has one. Where there is a conversation file (Claude Code) it stops there.
-    Where there is none it adds one or two of those fixed words to the temp file (saved, work, or work edit), or
+    the hook input (at most 6,000 characters) and takes from it the conversation id, the tool's
+    name and a file path, if the call has one. It adds one or two of those fixed words to the notes file (saved, work, or work edit), or
     none for a tool that is not work, such as a search of Claude's own memory. It prints nothing. A save is a call
     to `remember` or `save` on a connector whose name holds koalafix, or on one listed only by an id, which is how
     Claude chat lists every connector; a tool of that name on another such connector counts too, and then one
