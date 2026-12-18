@@ -26,6 +26,9 @@ Use the `koalafix` MCP server. Keep it short and follow the user's instructions.
 - Talk about "your work" and speak to one person by default. Refer to teammates only when KoalaFix shows them. Still explain where a save goes in step 4; a one-person workspace isn't a private lane.
 - Matching saved facts or notes: do not save anything new in this onboarding flow. In a few lines, show up to three actual results, note anything relevant that's waiting, and suggest a follow-up about their work. Then go to step 7.
 - Successful search with no matching saved facts or notes: say you did not find matching work memory, then go to step 4, whether or not there is a waiting item.
+<!-- claude-plugin-only -->
+- In Claude, the `recall` tool's own description can ask for one short private note of the work just done when a search finds nothing. This flow has done no work yet, so save nothing on that account: the first save here is the reviewed list in step 4.
+<!-- /claude-plugin-only -->
 
 ## 4. No matching work memory: offer a first save
 

@@ -4,8 +4,8 @@
 // The hook files for every client that lets a package other than the Claude plugin run hooks, written from one table
 // so they stay in step with each other and with `koalafix init`: the same four scripts, the same --user mode, the same
 // timeouts (Copilot and Antigravity reach them through small adapters, plugins/koalafix-copilot/hooks/scripts/copilot.mjs and
-// hooks/antigravity.mjs). There is no Claude plugin with hooks: the Claude plugin, koalafix, runs nothing on the
-// machine.
+// hooks/antigravity.mjs). The Claude plugin, koalafix, is not written here: since 0.4.0 it carries its own hooks
+// (plugins/koalafix/hooks), which make no network call.
 //   node scripts/hook-configs.mjs          rewrites the files
 //   node scripts/hook-configs.mjs --check  exits 1 when a file differs from what this table writes
 // Each client starts `node` with a command that parses the same in every shell it uses. Codex on macOS and Linux goes

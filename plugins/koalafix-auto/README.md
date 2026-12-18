@@ -1,7 +1,7 @@
 # KoalaFix hooks for Codex and Cursor (`koalafix-auto`)
 
 This package adds KoalaFix's session hooks to Codex and Cursor, beside the `koalafix` plugin. It is not a Claude
-plugin: for Claude, `koalafix` is the only plugin, and it has no hooks. With the tools alone, the agent recalls and
+plugin: for Claude, `koalafix` is the only plugin, and its own hooks (since 0.4.0) make no network call. With the tools alone, the agent recalls and
 records work when it decides to; with the hooks, it happens on every session:
 
 - **Session start:** the team's brief goes in front of the session: facts, the team's current decisions (the ones
