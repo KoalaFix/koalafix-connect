@@ -45,7 +45,7 @@ claude plugin install koalafix@koalafix-connect
   one else's text: only fixed text, and in a reminder a short excerpt of your own message (lower case, most
   punctuation removed, at most 150 characters). In Claude Code they run on your computer. In Claude chat they run in Anthropic's
   own sandbox for your conversation, not on your computer. They never open the conversation's file or read an earlier
-  message: only the message you just sent and the name of each tool call.
+  message: only the message you just sent and, after a tool call, the tool's name and a file path if the call has one.
   - When a conversation starts, one prints a fixed block of text (it is in `hooks/hooks.json`) telling Claude that
     KoalaFix is your team memory: when you ask it to remember or note something for your work or team, or state a
     decision or rule for your team, save it to KoalaFix as well as its own memory, and tell you what it saved and
