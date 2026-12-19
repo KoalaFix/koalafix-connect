@@ -35,11 +35,32 @@ test("fixtures: test-nofile.sh", { skip: !bash }, () => {
   assert.match(ran.stdout, /, 0 failed/);
 });
 
+test("the script runs its awk program from a file, by a literal path under the plugin root", () => {
+  const dir = path.join(root, "plugins", "koalafix", "hooks");
+  const script = fs.readFileSync(path.join(dir, "turn-check.sh"), "utf8");
+  assert.ok(fs.existsSync(path.join(dir, "turn-check.awk")));
+  assert.match(script, /awk -f "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/turn-check\.awk"/);
+  assert.doesNotMatch(script, /awk\s+'/, "no inline awk program: the directory's validator cannot follow one");
+});
+
+test("without the plugin root in its environment the script finds its awk program beside itself", { skip: !bash }, () => {
+  const script = path.join(root, "plugins", "koalafix", "hooks", "turn-check.sh");
+  const env = { ...process.env };
+  delete env.CLAUDE_PLUGIN_ROOT;
+  const id = `kfxt-noroot-${process.pid}`;
+  const input = `{"session_id":"${id}","prompt":"remember this for the team: we deploy on Tuesdays"}`;
+  const ran = spawnSync("bash", [script, "prompt"], { input, encoding: "utf8", env });
+  spawnSync("bash", ["-c", `rm -f /tmp/koalafix-turn-${id}`]);
+  assert.equal(ran.status, 0);
+  assert.match(ran.stdout, /^KoalaFix: this message asks you to keep something for their team/);
+});
+
 test("the script prints nothing and exits 0 on input it cannot read", { skip: !bash }, () => {
   const script = path.join(root, "plugins", "koalafix", "hooks", "turn-check.sh");
   for (const mode of ["prompt", "tool"]) {
     for (const input of ["", "not json", '{"transcript_path":"/nope"}']) {
-      const ran = spawnSync("bash", [script, mode], { input, encoding: "utf8" });
+      const env = { ...process.env, CLAUDE_PLUGIN_ROOT: path.join(root, "plugins", "koalafix") };
+      const ran = spawnSync("bash", [script, mode], { input, encoding: "utf8", env });
       assert.equal(ran.status, 0, `${mode} on ${JSON.stringify(input)}`);
       assert.equal(ran.stdout, "", `${mode} on ${JSON.stringify(input)}`);
     }

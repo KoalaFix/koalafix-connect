@@ -3,3 +3,4 @@
 *.json text eol=lf
 SOURCE text eol=lf
 *.tsv text eol=lf
+*.awk text eol=lf
