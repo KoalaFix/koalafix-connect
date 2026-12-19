@@ -43,14 +43,16 @@ test("the script runs its awk program from a file, by a literal path under the p
   assert.doesNotMatch(script, /awk\s+'/, "no inline awk program: the directory's validator cannot follow one");
 });
 
-test("without the plugin root the script prints nothing and exits 0", { skip: !bash }, () => {
+test("without the plugin root in its environment the script finds its awk program beside itself", { skip: !bash }, () => {
   const script = path.join(root, "plugins", "koalafix", "hooks", "turn-check.sh");
   const env = { ...process.env };
   delete env.CLAUDE_PLUGIN_ROOT;
-  const input = '{"session_id":"kfxt-noroot","prompt":"remember this for the team: we deploy on Tuesdays"}';
+  const id = `kfxt-noroot-${process.pid}`;
+  const input = `{"session_id":"${id}","prompt":"remember this for the team: we deploy on Tuesdays"}`;
   const ran = spawnSync("bash", [script, "prompt"], { input, encoding: "utf8", env });
+  spawnSync("bash", ["-c", `rm -f /tmp/koalafix-turn-${id}`]);
   assert.equal(ran.status, 0);
-  assert.equal(ran.stdout, "");
+  assert.match(ran.stdout, /^KoalaFix: this message asks you to keep something for their team/);
 });
 
 test("the script prints nothing and exits 0 on input it cannot read", { skip: !bash }, () => {

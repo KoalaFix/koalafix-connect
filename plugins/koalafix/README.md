@@ -56,7 +56,7 @@ claude plugin install koalafix@koalafix-connect
     home life are out unless you ask. Both lines are about what is saved: a search can still carry a personal
     request, as "How Claude uses it" says. It also tells Claude to tell you once if KoalaFix is not connected or needs a sign-in, and to stop
     using KoalaFix for the conversation if you say not to use it or not to save to it.
-  - When you send a message, a bash script (`hooks/turn-check.sh`, bash and awk only) reads that message. It makes
+  - When you send a message, a bash script (`hooks/turn-check.sh`, bash and awk only; its awk program is `hooks/turn-check.awk`) reads that message. It makes
     no network call with it, and it does not open the conversation's file or any earlier message. From the message,
     and from its small notes file of fixed words (below), it works out whether this message or the last one asked
     for a save or stated a decision, whether a save was made since, whether the last turn used tools or changed a

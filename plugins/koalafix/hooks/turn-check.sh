@@ -11,7 +11,8 @@
 #   turn-check.sh tool     after a tool call (PostToolUse). It prints nothing. It records a KoalaFix save,
 #                          another tool call, or a file edit from the tool name and optional file path.
 # The awk program that reads the message is the file turn-check.awk beside this script, run by its literal path
-# under CLAUDE_PLUGIN_ROOT, so a reader can follow every file this script runs.
+# under CLAUDE_PLUGIN_ROOT, so a reader can follow every file this script runs. A client that does not pass
+# CLAUDE_PLUGIN_ROOT to the script gets the same file from the script's own folder.
 # Needs bash 3.2 or later and POSIX awk. Fixture tests are in tests/koalafix-hooks/.
 
 mode=${1:-}
@@ -70,11 +71,14 @@ fi
 
 # Classify the current prompt from stdin and combine the result with the previous turn's notes.
 command -v awk >/dev/null 2>&1 || exit 0
-[ -f "${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.awk" ] || exit 0
+classify() {
+  if [ -f "${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.awk" ]; then awk -f "${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.awk"
+  else self=${0//\\//}; awk -f "${self%/*}/turn-check.awk"; fi
+}
 
 FOUND="KoalaFix: your last turn read or changed things for this person and nothing was saved to KoalaFix. If it worked out something new about their team's work (a cause, a count, how something really behaves, a change now made), end your answer with one line offering to save it to KoalaFix, and save it with the remember tool only if they say yes. Ignore this line if that turn learned nothing new, was a general question, or if they told you not to use or save to KoalaFix."
 
-printf '%s' "$input" | awk -f "${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.awk" 2>/dev/null | {
+printf '%s' "$input" | classify 2>/dev/null | {
   IFS= read -r verdict || exit 0
   kind=${verdict%%|*}; rest=${verdict#*|}
   recall=${rest%%|*}; rest=${rest#*|}
