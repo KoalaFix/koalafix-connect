@@ -33,7 +33,9 @@
 //    (it narrows items 5 and 8 for that one file). The script reads hook input and keeps one small file in /tmp per
 //    conversation that holds only fixed words. The command has one exact shape, with the mode prompt or tool. The
 //    script names no conversation file, network program, other runtime or address, and its fixture tests pass
-//    (tests/koalafix-hooks.test.mjs).
+//    (tests/koalafix-hooks.test.mjs). Its awk program is the file hooks/turn-check.awk, run by a literal path under
+//    CLAUDE_PLUGIN_ROOT: the directory's validator refuses an inline awk program (19 Dec 2026). The same rules
+//    cover that file.
 // Exits 1 and names each problem.
 
 import { execFileSync } from "node:child_process";
@@ -173,6 +175,8 @@ const FIXED_ECHO = /^echo [A-Za-z0-9 .,:-]+$/;
 // bash silent.
 const OWN_SCRIPT = /^bash "\$\{CLAUDE_PLUGIN_ROOT\}\/hooks\/turn-check\.sh" (prompt|tool) \|\| exit 0$/;
 const ownScriptFile = path.join(root, "plugins", "koalafix", "hooks", "turn-check.sh");
+const ownAwkFile = path.join(root, "plugins", "koalafix", "hooks", "turn-check.awk");
+const ownScriptFiles = [ownScriptFile, ownAwkFile].filter((file) => fs.existsSync(file));
 const listed = path.join(root, "plugins", "koalafix");
 const listedHooksFile = path.join(listed, "hooks", "hooks.json");
 for (const file of files.filter((file) => rel(file).startsWith("plugins/koalafix/") && /hooks?\.json$/.test(file) && file !== listedHooksFile)) {
@@ -191,11 +195,26 @@ if (fs.existsSync(listedHooksFile)) {
     }
   }
 }
-if (fs.existsSync(ownScriptFile) && /\b(curl|wget|nc|ncat|telnet|ssh|scp|ftp|python3?|node|perl|ruby)\b|\/dev\/(tcp|udp)|https?:\/\//.test(read(ownScriptFile))) {
-  problems.push("plugins/koalafix/hooks/turn-check.sh names a network program, another runtime or an address: the script sends nothing and runs nothing but bash and awk");
+for (const file of ownScriptFiles) {
+  if (/\b(curl|wget|nc|ncat|telnet|ssh|scp|ftp|python3?|node|perl|ruby)\b|\/dev\/(tcp|udp)|https?:\/\//.test(read(file))) {
+    problems.push(`${rel(file)} names a network program, another runtime or an address: the script sends nothing and runs nothing but bash and awk`);
+  }
+  if (/transcript/i.test(read(file))) {
+    problems.push(`${rel(file)} contains "transcript": the script must ignore conversation files`);
+  }
 }
-if (fs.existsSync(ownScriptFile) && /transcript/i.test(read(ownScriptFile))) {
-  problems.push('plugins/koalafix/hooks/turn-check.sh contains "transcript": the script must ignore conversation files');
+if (fs.existsSync(ownScriptFile)) {
+  const text = read(ownScriptFile);
+  if (/\bawk\s+'/.test(text)) {
+    problems.push("plugins/koalafix/hooks/turn-check.sh has an inline awk program: keep it in hooks/turn-check.awk, which the directory's validator can follow");
+  }
+  if (!fs.existsSync(ownAwkFile) || !text.includes('awk -f "${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.awk"')) {
+    problems.push("plugins/koalafix/hooks/turn-check.sh must run hooks/turn-check.awk by its literal path under CLAUDE_PLUGIN_ROOT");
+  }
+  // The awk file may read stdin and print: no file, pipe or command of its own.
+  if (fs.existsSync(ownAwkFile) && /\bsystem\s*\(|\bgetline\b|\bclose\s*\(|\bprintf?\b[^\n]*>/.test(read(ownAwkFile).replace(/^\s*#.*$/gm, ""))) {
+    problems.push("plugins/koalafix/hooks/turn-check.awk runs a command or opens a file: it may only read stdin and print");
+  }
 }
 try {
   execFileSync(process.execPath, ["--test", path.join(root, "tests", "koalafix-hooks.test.mjs")], { cwd: root, stdio: "pipe" });
@@ -327,7 +346,7 @@ const IMAGE_MAGIC = { png: "89504e47", jpg: "ffd8ff", jpeg: "ffd8ff", gif: "4749
 const PACKAGE_CONFIG = /\/(package(-lock)?\.json|pnpm-(workspace|lock)\.yaml|yarn\.lock|\.npmrc|\.yarnrc(\.yml)?|bun\.lockb?)$/;
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 // The one exception is the plugin's own hook script (item 9): KoalaFix is a Verified organisation since 7 Dec 2026.
-for (const full of files.filter((file) => rel(file).startsWith("plugins/koalafix/") && file !== ownScriptFile)) {
+for (const full of files.filter((file) => rel(file).startsWith("plugins/koalafix/") && file !== ownScriptFile && file !== ownAwkFile)) {
   const name = rel(full);
   const bytes = fs.readFileSync(full);
   const ext = name.split(".").pop().toLowerCase();
@@ -366,7 +385,7 @@ for (const left of [".claude-plugin", "claude-skills", "hooks/claude-code.json"]
   }
 }
 for (const full of files.filter((file) => /.(json|mjs|md|sh|yml)$/.test(file) && rel(file) !== "scripts/check.mjs")) {
-  if (/CLAUDE_PLUGIN_ROOT|headersHelper/.test(read(full)) && !rel(full).startsWith("plugins/koalafix-copilot/hooks/scripts/") && !rel(full).startsWith("plugins/koalafix-auto/hooks/scripts/") && rel(full) !== "plugins/koalafix/hooks/hooks.json" && rel(full) !== "tests/koalafix-hooks.test.mjs") {
+  if (/CLAUDE_PLUGIN_ROOT|headersHelper/.test(read(full)) && !rel(full).startsWith("plugins/koalafix-copilot/hooks/scripts/") && !rel(full).startsWith("plugins/koalafix-auto/hooks/scripts/") && rel(full) !== "plugins/koalafix/hooks/hooks.json" && rel(full) !== "plugins/koalafix/hooks/turn-check.sh" && !rel(full).startsWith("tests/koalafix-hooks")) {
     problems.push(`${rel(full)} names CLAUDE_PLUGIN_ROOT or a headersHelper: no Claude plugin here runs anything on the machine but the koalafix plugin's own hooks`);
   }
 }

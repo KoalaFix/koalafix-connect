@@ -7,6 +7,8 @@
 #   bash tests/koalafix-hooks/test-nofile.sh [path to turn-check.sh]
 here=$(cd "$(dirname "$0")" && pwd)
 hook=${1:-"$here/../../plugins/koalafix/hooks/turn-check.sh"}
+# The script runs its awk program by its path under CLAUDE_PLUGIN_ROOT, as a plugin hook does.
+CLAUDE_PLUGIN_ROOT=$(cd "$(dirname "$hook")/.." && pwd); export CLAUDE_PLUGIN_ROOT
 tmp=$(mktemp -d 2>/dev/null || mktemp -d -t nofile)
 p="kfxt$$-"
 trap 'rm -rf "$tmp"; rm -f /tmp/koalafix-turn-"$p"*' EXIT
