@@ -95,7 +95,7 @@ claude plugin install koalafix@koalafix-connect
   server it writes a request log line (the time, the app's name and version, and what was asked for). Every tool
   call is refused until you sign in.
 - What Claude sends is what it puts into a KoalaFix tool: a question in a few words about what you asked Claude to
-  do (usually your work, study or projects, or your team's work, but it can be any task you give Claude), a decision, preference, rule or fact you stated, a note you asked it to keep or said yes to when Claude offered,
+  do (usually your work, study or projects, or your team's work, but it can be any task you give Claude), a decision, preference, rule or fact you stated, a note you asked it to keep or said yes to when Claude offered, the short private note of your work that "How Claude uses it" describes,
   the name of a task you began on the team's work,
   or the id of a record. A save can carry up to three links or short quotes as its evidence. A work item carries its
   branch, pull request or issue, the repository's name and the paths of the files Claude plans to change, never
@@ -132,24 +132,25 @@ You need a KoalaFix account to sign in. A team admin invites you by email, or as
   A greeting, or a general question with nothing of your own in it, gets no call. The search question is your
   request in a few words, whatever the task is, so a personal task you give Claude (a reply to a friend, say) can
   be searched too; the tools' own text asks Claude to leave your private life out of what it saves.
-- When that search comes back saying nothing is saved yet on what you asked, Claude does what you asked and then
-  ends its reply with one line offering to save a short private note of that work with `save`: the project or
-  client, what was wrong or wanted, what it found and changed, and any decision or preference you stated. It saves
-  the note only if you say yes, so the next search has something to find. Only you can read it in KoalaFix (like any
-  private note, it is included if your organisation asks for a full export of its space), and you can ask Claude to
-  remove it.
+- When that search comes back saying nothing is saved yet on what you asked, Claude does what you asked and then,
+  without asking first, saves one short private note of that work with `save`: the project or client, what was
+  wrong or wanted, what it found and changed, and any decision or preference you stated. It ends its reply with a
+  line saying it saved the note, so you always know, and the next search has something to find. Only you can read
+  it in KoalaFix (like any private note, it is included if your organisation asks for a full export of its space),
+  and you can ask Claude to remove it. To have Claude ask first instead, turn off Automatic notes in your KoalaFix
+  account settings.
 - A team decision, rule or durable fact you state or agree to: Claude saves it for the team with `remember` and tells
   you in the same reply exactly what it saved. Your teammates and their assistants can read it. It saves the decision,
   never the conversation, no password, key or token, and nothing about your private life unless you ask for that to
   be kept. If you use KoalaFix on your own, a decision,
   preference or lasting fact about your work is saved the same way, and your other connected AI tools can read it.
-  Apart from a stale fact Claude has re-checked against its source (below), something Claude worked out itself, or
+  Apart from the private note above and a stale fact Claude has re-checked against its source (below), something Claude worked out itself, or
   a teammate's fact it thinks is wrong, is saved only if you agree.
 - A task you begin on the team's shared work, and before Claude edits the team's files: Claude opens a work item with
   `work`, says so in one line, tells you about any overlapping work, and closes the item when the task is done. Files a
   teammate holds are claimed anyway only if you say so. A finish or a handoff cannot be undone; Claude hands a task off
   only when you ask, and answers a handoff to you only as you say.
-- What is waiting on you: `open`. Keep a private note: `save`, when you ask or say yes to Claude's offer.
+- What is waiting on you: `open`. Keep a private note: `save`, when you ask or say yes to Claude's offer, and for the note of your work above.
 - `share` and `settle` only after you say yes to the named note or item. `settle` takes one item, one key or one
   exact value at a time: erasing a key removes every value it has held, and forgetting a value removes every team
   row that holds exactly that value. There is no "delete everything".
