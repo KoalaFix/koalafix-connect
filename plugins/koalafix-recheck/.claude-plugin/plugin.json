@@ -1,0 +1,28 @@
+{
+  "name": "koalafix",
+  "displayName": "KoalaFix",
+  "version": "0.4.8",
+  "description": "Shared team memory for your AI tools: save and recall notes, decisions and facts. One server at https://mcp.koalafix.com/mcp; choose Connect on its Connectors tab and sign in once. Its hooks make no network call and never open your chat history: they read the message you just sent and tool names, keep a temp file of fixed words, and may remind Claude to save. When a search finds nothing saved yet, Claude offers to save a private note, saved on your yes. Saves go to the KoalaFix server.",
+  "author": {
+    "name": "KoalaFix",
+    "url": "https://koalafix.com"
+  },
+  "homepage": "https://koalafix.com",
+  "repository": "https://github.com/KoalaFix/koalafix-connect",
+  "license": "LicenseRef-KoalaFix-Proprietary",
+  "keywords": [
+    "memory",
+    "team-memory",
+    "shared-memory",
+    "notes",
+    "ai-agents",
+    "knowledge-base",
+    "work-items",
+    "mcp"
+  ],
+  "icon": "./assets/koalafix-512.png",
+  "documentationUrl": "https://koalafix.com/docs",
+  "supportUrl": "https://koalafix.com/support",
+  "privacyPolicyUrl": "https://koalafix.com/privacy",
+  "termsOfServiceUrl": "https://koalafix.com/terms"
+}

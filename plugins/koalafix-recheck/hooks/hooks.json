@@ -1,0 +1,39 @@
+{
+  "description": "None of these hooks makes a network call. A reminder can lead Claude to save a note with the KoalaFix remember tool, and that save sends the note to the KoalaFix server, where the person's team can read it, or only the person when it is saved as a private note. The hooks add no one else's text: only fixed text, and in a reminder a short excerpt of the person's own message (lower case, most punctuation removed, at most 150 characters). SessionStart: an echo of one fixed block of text for Claude. UserPromptSubmit: a bash script that reads the message just sent, never the conversation's file or any earlier message, and may add short lines asking Claude to save something the person asked it to remember, note or keep, or a decision they stated, if it is a work matter for their team, or to offer to save what it worked out. The script matches words and cannot tell whether a matter is the team's: its line leaves that to Claude and says a work matter can belong to the team even when the person says my. The script skips a sentence that uses common private-life words or common words for a secret (such as password, API key or token); that is a word match and it can miss, so the line also tells Claude to ignore it for anything about the person's private life. To know on the next message whether a save was asked for and made, it keeps one small file in the temp folder, named by the conversation id, holding only the fixed words ask, look, fok, saved, work and edit, never the person's words; the script does not delete it. PostToolUse: the same script starts after every tool call, in the background (async). It reads only the start of the hook input (at most 6,000 characters) and takes from it the conversation id, the tool's name and a file path, if the call has one. It adds one or two of those fixed words to that file (saved, work, or work edit), or none for a tool that is not work. It prints nothing. On a computer without bash the script does nothing.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo KoalaFix is the shared team memory this person added. It is separate from your own memory. If you have KoalaFix tools in this conversation, they may need loading first. When the person asks you to remember or note something for their work or team, or states a decision or rule for their team, save it with the KoalaFix remember tool as well as your own memory, and tell them in one line what you saved and who can read it. If a KoalaFix tool says a sign-in is needed, tell the person once and carry on with their request. If you have no KoalaFix tools here, tell the person once that KoalaFix is installed but not connected and that they can connect it from the KoalaFix connector, and carry on without it. Their private life, such as family, health, tastes and private appointments, and general questions are not for KoalaFix. A work matter can belong to the team even when they say my, as in my deploy: say who can read what you saved. If the person says not to use KoalaFix or not to save to it, stop for this conversation and ignore later KoalaFix lines.",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.sh\" prompt || exit 0",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/turn-check.sh\" tool || exit 0",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}
